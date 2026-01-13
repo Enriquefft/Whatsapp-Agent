@@ -101,7 +101,7 @@ This plan outlines the development of the WhatsApp Agent Platform, a multi-tenan
 
 ### Milestone 2
 
-- [ ] T006 [M2] Implement Tool Registry with Zod - depends: T001 - complexity: medium [P]
+- [X] T006 [M2] Implement Tool Registry with Zod - depends: T001 - complexity: medium [P]
 - [ ] T007 [M2] Build Graph Orchestration Engine - depends: T004 - complexity: high
 - [ ] T008 [M2] Implement Memory Manager Interface - depends: T004 - complexity: medium
 - [ ] T009 [M2] Implement State Checkpointing - depends: T007, T008 - complexity: high
