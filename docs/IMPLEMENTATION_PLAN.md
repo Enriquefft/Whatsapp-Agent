@@ -103,7 +103,7 @@ This plan outlines the development of the WhatsApp Agent Platform, a multi-tenan
 
 - [X] T006 [M2] Implement Tool Registry with Zod - depends: T001 - complexity: medium [P]
 - [X] T007 [M2] Build Graph Orchestration Engine - depends: T004 - complexity: high
-- [ ] T008 [M2] Implement Memory Manager Interface - depends: T004 - complexity: medium
+- [X] T008 [M2] Implement Memory Manager Interface - depends: T004 - complexity: medium
 - [ ] T009 [M2] Implement State Checkpointing - depends: T007, T008 - complexity: high
 - [ ] T010 [M2] Add Core Logic Unit Tests - depends: T007 - complexity: medium
 
