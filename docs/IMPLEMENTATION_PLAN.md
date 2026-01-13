@@ -93,7 +93,7 @@ This plan outlines the development of the WhatsApp Agent Platform, a multi-tenan
 
 ### Milestone 1
 
-- [ ] T001 [M1] Implement CLI Project Scaffolding - depends: none - complexity: medium [P]
+- [X] T001 [M1] Implement CLI Project Scaffolding - depends: none - complexity: medium [P]
 - [ ] T002 [M1] Implement Local LLM Client (Ollama) - depends: T001 - complexity: medium
 - [ ] T003 [M1] Build Local Web Simulator - depends: T001 - complexity: medium [P]
 - [ ] T004 [M1] Create Basic Agent Loop - depends: T002 - complexity: medium
