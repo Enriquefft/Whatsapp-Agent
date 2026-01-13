@@ -117,7 +117,7 @@ This plan outlines the development of the WhatsApp Agent Platform, a multi-tenan
 
 ### Milestone 4
 
-- [ ] T016 [M4] Implement Voice Gateway (Pipecat) - depends: T011 - complexity: high
+- [X] T016 [M4] Implement Voice Gateway (Pipecat) - depends: T011 - complexity: high
 - [ ] T017 [M4] Create Cost Monitoring Service - depends: T002 - complexity: medium [P]
 - [ ] T018 [M4] Implement Human Handoff Logic - depends: T007 - complexity: medium
 - [ ] T019 [M4] Conduct End-to-End Performance Tests - depends: T016 - complexity: high

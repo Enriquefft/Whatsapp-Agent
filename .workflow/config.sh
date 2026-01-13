@@ -2,7 +2,7 @@
 # Edit this file to customize workflow behavior
 
 # Model selection for each phase
-PROVIDER_DEFAULT="claude"
+PROVIDER_DEFAULT="copilot"
 # MODEL_CLARIFY="opus"
 # MODEL_SPECS="sonnet"
 # MODEL_ARCH="opus"
