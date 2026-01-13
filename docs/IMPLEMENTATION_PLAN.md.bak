@@ -110,7 +110,7 @@ This plan outlines the development of the WhatsApp Agent Platform, a multi-tenan
 ### Milestone 3
 
 - [X] T011 [M3] Implement Kapso Webhook Gateway - depends: T004 - complexity: high
-- [ ] T012 [M3] Implement Multi-tenant Context Resolver - depends: T011 - complexity: medium
+- [X] T012 [M3] Implement Multi-tenant Context Resolver - depends: T011 - complexity: medium
 - [ ] T013 [M3] Create Redis/PG Memory Adapters - depends: T008 - complexity: medium [P]
 - [ ] T014 [M3] Build LLM-as-Judge Evaluator - depends: T002 - complexity: high [P]
 - [ ] T015 [M3] Implement Media Message Handling - depends: T011 - complexity: medium
