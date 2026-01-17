@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true
+  },
+  "include": [],
+  "exclude": ["node_modules", "dist", "tests"],
+  "references": [
+    { "path": "./web" },
+    { "path": "./nextjs" },
+    { "path": "./hono" },
+    { "path": "./express" },
+    { "path": "./fastify" },
+    { "path": "./elysia" }
+  ]
+}
