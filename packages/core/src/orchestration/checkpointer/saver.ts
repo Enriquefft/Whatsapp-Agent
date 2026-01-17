@@ -27,7 +27,7 @@ export interface SaveCheckpointOptions {
 /**
  * Result of a save operation with timing
  */
-export interface SaveResult<S = ConversationState> {
+export interface SaveResult<S extends ConversationState = ConversationState> {
   /** The saved checkpoint */
   checkpoint: Checkpoint<S>;
   /** Save duration in milliseconds */
@@ -57,7 +57,7 @@ const SAVE_LATENCY_TARGET_MS = 50;
  * }
  * ```
  */
-export async function saveCheckpoint<S = ConversationState>(
+export async function saveCheckpoint<S extends ConversationState = ConversationState>(
   checkpointer: Checkpointer<S>,
   state: S,
   nodeId: string,
@@ -66,11 +66,8 @@ export async function saveCheckpoint<S = ConversationState>(
 ): Promise<SaveResult<S>> {
   const { tenantId, metadata, ttl } = options;
 
-  // Validate required state property
-  const conversationId = (state as any).conversationId;
-  if (!conversationId || typeof conversationId !== 'string') {
-    throw new Error('State must have a conversationId property');
-  }
+  // Access conversationId directly - S is constrained to have it
+  const { conversationId } = state;
 
   // Build checkpoint input
   const input: CheckpointInput<S> = {
@@ -98,7 +95,7 @@ export async function saveCheckpoint<S = ConversationState>(
 /**
  * Save checkpoint with automatic retry on failure
  */
-export async function saveCheckpointWithRetry<S = ConversationState>(
+export async function saveCheckpointWithRetry<S extends ConversationState = ConversationState>(
   checkpointer: Checkpointer<S>,
   state: S,
   nodeId: string,
@@ -134,7 +131,7 @@ export async function saveCheckpointWithRetry<S = ConversationState>(
 /**
  * Batch save multiple checkpoints
  */
-export async function saveCheckpointBatch<S = ConversationState>(
+export async function saveCheckpointBatch<S extends ConversationState = ConversationState>(
   checkpointer: Checkpointer<S>,
   checkpoints: Array<{
     state: S;

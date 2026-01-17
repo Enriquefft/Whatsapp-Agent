@@ -94,7 +94,7 @@ export interface GraphStats {
  * }
  * ```
  */
-export function validateGraph<S = ConversationState>(
+export function validateGraph<S extends ConversationState = ConversationState>(
   graph: GraphDefinition<S>
 ): ValidationResult {
   const errors: ValidationError[] = [];
@@ -252,7 +252,7 @@ export function validateGraph<S = ConversationState>(
 /**
  * Detect cycles in the graph using DFS
  */
-function detectCycles<S>(
+function detectCycles<S extends ConversationState>(
   graph: GraphDefinition<S>
 ): { hasCycle: boolean; cyclePath?: string[] } {
   const WHITE = 0; // Not visited
@@ -314,7 +314,7 @@ function detectCycles<S>(
 /**
  * Get all nodes reachable from a starting node using BFS
  */
-function getReachableNodes<S>(
+function getReachableNodes<S extends ConversationState>(
   graph: GraphDefinition<S>,
   startNode: string
 ): Set<string> {
@@ -340,7 +340,7 @@ function getReachableNodes<S>(
 /**
  * Calculate statistics about the graph
  */
-function calculateGraphStats<S>(graph: GraphDefinition<S>): GraphStats {
+function calculateGraphStats<S extends ConversationState>(graph: GraphDefinition<S>): GraphStats {
   const conditionalEdgeCount = graph.edges.filter(
     (e) => e.condition !== undefined
   ).length;
@@ -381,7 +381,7 @@ function calculateGraphStats<S>(graph: GraphDefinition<S>): GraphStats {
  * Quick validation that only checks for critical errors
  * (faster than full validation, good for runtime checks)
  */
-export function quickValidate<S>(
+export function quickValidate<S extends ConversationState>(
   graph: GraphDefinition<S>
 ): { valid: boolean; error?: string } {
   // Check entry node
@@ -438,7 +438,7 @@ export function quickValidate<S>(
 /**
  * Assert that a graph is valid, throwing if not
  */
-export function assertValidGraph<S>(graph: GraphDefinition<S>): void {
+export function assertValidGraph<S extends ConversationState>(graph: GraphDefinition<S>): void {
   const result = validateGraph(graph);
   if (!result.valid) {
     const errorMessages = result.errors.map((e) => e.message).join('; ');
@@ -449,7 +449,7 @@ export function assertValidGraph<S>(graph: GraphDefinition<S>): void {
 /**
  * Validate graph and return it if valid, throw if not
  */
-export function ensureValidGraph<S>(
+export function ensureValidGraph<S extends ConversationState>(
   graph: GraphDefinition<S>
 ): GraphDefinition<S> {
   assertValidGraph(graph);
@@ -460,7 +460,7 @@ export function ensureValidGraph<S>(
  * Get topological order of nodes (for execution planning)
  * Returns null if graph has cycles
  */
-export function getTopologicalOrder<S>(
+export function getTopologicalOrder<S extends ConversationState>(
   graph: GraphDefinition<S>
 ): string[] | null {
   const inDegree = new Map<string, number>();

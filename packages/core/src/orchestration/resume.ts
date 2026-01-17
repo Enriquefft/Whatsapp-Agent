@@ -5,6 +5,7 @@
  * after interruption, failure, or system restart.
  */
 
+import type { ConversationState } from '../types/state.js';
 import type { Checkpoint, Checkpointer } from './checkpointer/interface.js';
 import type { GraphDefinition } from './graph.js';
 import type { GraphExecutor, ExecutionResult } from './executor.js';
@@ -14,7 +15,7 @@ import type { RecoveryManager } from './recovery.js';
 /**
  * Result of a resume operation
  */
-export interface ResumeResult<S> {
+export interface ResumeResult<S extends ConversationState> {
   /** Whether the resume was successful */
   success: boolean;
   /** The final execution result */
@@ -69,7 +70,7 @@ export interface ResumeOptions {
  * }
  * ```
  */
-export async function resumeConversation<S>(
+export async function resumeConversation<S extends ConversationState>(
   executor: GraphExecutor<S>,
   conversationId: string,
   context: NodeContext,
@@ -178,7 +179,7 @@ export async function resumeConversation<S>(
  * The checkpoint's nodeId represents the last successfully executed node.
  * We need to find the next node to continue execution.
  */
-export function findResumePoint<S>(
+export function findResumePoint<S extends ConversationState>(
   checkpoint: Checkpoint<S>,
   graph: GraphDefinition<S>
 ): string {
@@ -208,7 +209,7 @@ export function findResumePoint<S>(
 /**
  * Find a valid ancestor node when the checkpoint's node no longer exists
  */
-function findValidAncestorNode<S>(
+function findValidAncestorNode<S extends ConversationState>(
   executionPath: string[],
   graph: GraphDefinition<S>
 ): string | null {
@@ -225,7 +226,7 @@ function findValidAncestorNode<S>(
 /**
  * Check if a conversation can be resumed
  */
-export async function canResumeConversation<S>(
+export async function canResumeConversation<S extends ConversationState>(
   checkpointer: Checkpointer<S>,
   conversationId: string,
   graph: GraphDefinition<S>,
@@ -287,7 +288,7 @@ export type ResumeStrategy = 'continue' | 'restart' | 'replay_last' | 'skip';
 /**
  * Determine the best resume strategy based on error and state
  */
-export function determineResumeStrategy<S>(
+export function determineResumeStrategy<S extends ConversationState>(
   checkpoint: Checkpoint<S>,
   graph: GraphDefinition<S>,
   error?: Error
@@ -367,7 +368,7 @@ export function determineResumeStrategy<S>(
 /**
  * Resume a conversation using the recovery manager
  */
-export async function resumeWithRecovery<S>(
+export async function resumeWithRecovery<S extends ConversationState>(
   executor: GraphExecutor<S>,
   recoveryManager: RecoveryManager<S>,
   conversationId: string,
@@ -459,7 +460,7 @@ export async function resumeWithRecovery<S>(
 /**
  * Reconstruct the full execution path from checkpoints
  */
-export async function reconstructExecutionPath<S>(
+export async function reconstructExecutionPath<S extends ConversationState>(
   checkpointer: Checkpointer<S>,
   conversationId: string
 ): Promise<{
@@ -491,7 +492,7 @@ export async function reconstructExecutionPath<S>(
 /**
  * Get the state at a specific point in the execution
  */
-export async function getStateAtNode<S>(
+export async function getStateAtNode<S extends ConversationState>(
   checkpointer: Checkpointer<S>,
   conversationId: string,
   nodeId: string
@@ -509,7 +510,7 @@ export async function getStateAtNode<S>(
 /**
  * Compare state before and after a node
  */
-export async function getNodeStateDiff<S>(
+export async function getNodeStateDiff<S extends ConversationState>(
   checkpointer: Checkpointer<S>,
   conversationId: string,
   nodeId: string
@@ -539,7 +540,7 @@ export async function getNodeStateDiff<S>(
 /**
  * Builder for configuring resume operations
  */
-export class ResumeBuilder<S> {
+export class ResumeBuilder<S extends ConversationState> {
   private options: ResumeOptions = {};
 
   constructor(
@@ -604,7 +605,7 @@ export class ResumeBuilder<S> {
 /**
  * Create a resume builder
  */
-export function createResumeBuilder<S>(
+export function createResumeBuilder<S extends ConversationState>(
   executor: GraphExecutor<S>,
   conversationId: string,
   context: NodeContext
