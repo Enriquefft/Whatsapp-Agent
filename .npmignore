@@ -1,0 +1,58 @@
+# Source and development files
+*.ts
+!*.d.ts
+tsconfig.json
+biome.jsonc
+bunfig.toml
+
+# Tests
+tests/
+*.test.ts
+*.spec.ts
+playwright.config.ts
+test-results/
+playwright-report/
+coverage/
+
+# Development
+.turbo
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Documentation (keep README.md, LICENSE)
+docs/
+specs/
+examples/
+.workflow/
+.specify/
+.claude/
+
+# Build artifacts (exclude from source, include in package)
+# node_modules/ (automatically excluded)
+*.log
+*.tsbuildinfo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+.github/
+
+# Monorepo
+turbo.json
+pnpm-workspace.yaml
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+bun.lock
