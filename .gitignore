@@ -142,3 +142,27 @@ vite.config.ts.timestamp-*
 .workflow/logs/
 *.log
 
+# Turbo
+.turbo
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
