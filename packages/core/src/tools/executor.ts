@@ -5,6 +5,8 @@
 
 import type { ToolContext, ToolResult } from "../types/tool.js";
 import type { ToolRegistry } from "./registry.js";
+import type { Message } from "../types/message.js";
+import { ProvenanceValidator, ParameterClarificationRequiredError } from "./validation/provenance-validator.js";
 
 /**
  * Tool execution options
@@ -12,13 +14,18 @@ import type { ToolRegistry } from "./registry.js";
 export interface ExecuteOptions {
   timeout?: number; // Timeout in milliseconds
   retries?: number; // Number of retries on failure
+  conversationHistory?: Message[]; // Conversation history for parameter extraction
 }
 
 /**
  * Tool executor
  */
 export class ToolExecutor {
-  constructor(private registry: ToolRegistry) {}
+  private provenanceValidator: ProvenanceValidator;
+
+  constructor(private registry: ToolRegistry) {
+    this.provenanceValidator = new ProvenanceValidator();
+  }
 
   /**
    * Execute a tool
@@ -45,8 +52,42 @@ export class ToolExecutor {
         throw new Error(`Tool "${toolName}" not found`);
       }
 
+      // Validate parameter provenance if conversation history is provided
+      let params = parameters;
+      if (options.conversationHistory) {
+        const validation = await this.provenanceValidator.validate(
+          tool,
+          parameters as Record<string, unknown>,
+          options.conversationHistory
+        );
+
+        if (!validation.valid) {
+          // Throw special error that handler can catch for clarification
+          const errorDetails: {
+            toolName: string;
+            missingParams: typeof validation.missingParams;
+            extractedParams?: Record<string, unknown>;
+          } = {
+            toolName,
+            missingParams: validation.missingParams,
+          };
+          if (validation.extractedParams !== undefined) {
+            errorDetails.extractedParams = validation.extractedParams;
+          }
+          throw new ParameterClarificationRequiredError(errorDetails);
+        }
+
+        // Merge extracted parameters with proposed parameters
+        if (validation.extractedParams) {
+          params = {
+            ...(parameters as object),
+            ...validation.extractedParams,
+          };
+        }
+      }
+
       // Validate parameters
-      const validatedParams = tool.parameters.parse(parameters);
+      const validatedParams = tool.parameters.parse(params);
 
       // Execute with timeout
       const timeout = options.timeout ?? 30000; // Default 30 seconds
@@ -144,3 +185,6 @@ export class ToolExecutor {
 export function createToolExecutor(registry: ToolRegistry): ToolExecutor {
   return new ToolExecutor(registry);
 }
+
+// Re-export provenance error for handler usage
+export { ParameterClarificationRequiredError } from "./validation/provenance-validator.js";

@@ -13,11 +13,12 @@ import type { ConversationState } from "../../types/state.js";
 import type { MemoryProvider } from "../../memory/interface.js";
 import { createMemoryProvider } from "../../memory/index.js";
 import { createToolRegistry } from "../../tools/registry.js";
-import { createToolExecutor } from "../../tools/executor.js";
+import { createToolExecutor, ParameterClarificationRequiredError } from "../../tools/executor.js";
 import { buildToolContext } from "../../tools/context.js";
 import { buildConversationContext } from "../context.js";
 import { generateResponse, type ResponseMessage } from "../generate.js";
 import { saveMessage, saveMessages } from "../persistence.js";
+import { shouldSkipTools } from "../../intent/index.js";
 
 export interface HandleMessageOptions {
   userId: string;
@@ -157,13 +158,18 @@ export async function handleMessage(
   const toolRegistry = createToolRegistry(agent.config.tools);
   const toolExecutor = createToolExecutor(toolRegistry);
 
+  // Detect if this is a greeting/simple message that doesn't need tools
+  // This prevents the LLM from being "tool-eager" on casual messages
+  const skipToolsForMessage = shouldSkipTools(text);
+
   // Generate response
   const generateOptions: Parameters<typeof generateResponse>[0] = {
     model: agent.config.model,
     systemPrompt: agent.config.systemPrompt,
     messages: contextMessages,
   };
-  if (agent.config.tools !== undefined) {
+  // Only provide tools if this message warrants them
+  if (agent.config.tools !== undefined && !skipToolsForMessage) {
     generateOptions.tools = agent.config.tools;
   }
   if (agent.config.maxTokens !== undefined) {
@@ -179,33 +185,64 @@ export async function handleMessage(
     const toolMessages: Message[] = [];
 
     for (const toolCall of result.toolCalls) {
-      // Execute tool
-      const toolContextOptions: Parameters<typeof buildToolContext>[0] = {
-        conversationId,
-        userId,
-        channel,
-      };
-      if (tenantId !== undefined) {
-        toolContextOptions.tenantId = tenantId;
+      try {
+        // Execute tool
+        const toolContextOptions: Parameters<typeof buildToolContext>[0] = {
+          conversationId,
+          userId,
+          channel,
+        };
+        if (tenantId !== undefined) {
+          toolContextOptions.tenantId = tenantId;
+        }
+        const toolContext = buildToolContext(toolContextOptions);
+
+        const toolResult = await toolExecutor.execute(
+          toolCall.name,
+          toolCall.arguments,
+          toolContext,
+          {
+            conversationHistory: contextMessages, // Enable provenance validation
+          }
+        );
+
+        // Create tool message
+        const toolMessage = createToolMessage({
+          conversationId,
+          toolCallId: toolCall.id,
+          toolName: toolCall.name,
+          toolArguments: toolCall.arguments,
+          toolResult: toolResult.result,
+        });
+
+        toolMessages.push(toolMessage);
+      } catch (error) {
+        // Handle parameter clarification errors
+        if (error instanceof ParameterClarificationRequiredError) {
+          // Build clarification message from missing parameters
+          const clarificationText = error.details.missingParams
+            .map((p) => p.clarificationPrompt)
+            .join('\n');
+
+          // Create and save assistant message asking for clarification
+          const clarificationMessage = createAssistantMessage({
+            conversationId,
+            content: clarificationText,
+            channel,
+          });
+
+          await saveMessage(clarificationMessage, memory);
+
+          // Return clarification response to user
+          return {
+            conversationId,
+            response: clarificationText,
+          };
+        }
+
+        // Re-throw other errors
+        throw error;
       }
-      const toolContext = buildToolContext(toolContextOptions);
-
-      const toolResult = await toolExecutor.execute(
-        toolCall.name,
-        toolCall.arguments,
-        toolContext
-      );
-
-      // Create tool message
-      const toolMessage = createToolMessage({
-        conversationId,
-        toolCallId: toolCall.id,
-        toolName: toolCall.name,
-        toolArguments: toolCall.arguments,
-        toolResult: toolResult.result,
-      });
-
-      toolMessages.push(toolMessage);
     }
 
     // Save tool messages

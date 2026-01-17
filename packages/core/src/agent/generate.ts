@@ -8,6 +8,7 @@ import { generateText, streamText, tool } from "ai";
 import type { LanguageModel } from "../llm/types.js";
 import type { Message } from "../types/message.js";
 import type { Tool } from "../types/tool.js";
+import { createSafeSystemPrompt } from "../prompts/templates.js";
 
 export interface GenerateOptions {
   model: LanguageModel;
@@ -47,6 +48,12 @@ export interface GenerateResult {
  */
 export async function generateResponse(options: GenerateOptions): Promise<GenerateResult> {
   const { model, systemPrompt, messages, tools, maxTokens, temperature } = options;
+
+  // Auto-enhance system prompt with anti-hallucination instructions if tools are provided
+  const enhancedPrompt =
+    tools && tools.length > 0
+      ? createSafeSystemPrompt(systemPrompt, tools)
+      : systemPrompt;
 
   // Convert messages to AI SDK format
   const aiMessages = messages.map((msg) => {
@@ -114,7 +121,7 @@ export async function generateResponse(options: GenerateOptions): Promise<Genera
   try {
     const result = await generateText({
       model,
-      system: systemPrompt,
+      system: enhancedPrompt,
       messages: aiMessages,
       ...(aiTools && Object.keys(aiTools).length > 0 && { tools: aiTools }),
       ...(maxTokens && { maxTokens }),
@@ -170,6 +177,12 @@ export async function* generateStreamingResponse(
   options: GenerateOptions
 ): AsyncGenerator<string, void, unknown> {
   const { model, systemPrompt, messages, tools, maxTokens, temperature } = options;
+
+  // Auto-enhance system prompt with anti-hallucination instructions if tools are provided
+  const enhancedPrompt =
+    tools && tools.length > 0
+      ? createSafeSystemPrompt(systemPrompt, tools)
+      : systemPrompt;
 
   // Convert messages to AI SDK format
   const aiMessages = messages.map((msg) => {
@@ -237,7 +250,7 @@ export async function* generateStreamingResponse(
   try {
     const result = await streamText({
       model,
-      system: systemPrompt,
+      system: enhancedPrompt,
       messages: aiMessages,
       ...(aiTools && Object.keys(aiTools).length > 0 && { tools: aiTools }),
       ...(maxTokens && { maxTokens }),
