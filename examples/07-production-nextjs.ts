@@ -14,11 +14,12 @@
  */
 
 // For testing in this repo, use relative import
-// In your Next.js project, use: import { createWhatsAppAgent, FrameworkHandlers, defineTool } from "whatsagent";
+// In your Next.js project, use: import { createWhatsAppAgent, FrameworkHandlers, defineTool, requireUserInput } from "whatsagent";
 import {
 	createWhatsAppAgent,
 	FrameworkHandlers,
 	defineTool,
+	requireUserInput,
 } from "../packages/core/src/index.js";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
@@ -26,19 +27,34 @@ import { z } from "zod";
 // ===== PARAMETER SCHEMAS =====
 
 const searchProductsParams = z.object({
-	query: z.string().describe("Search query"),
+	query: requireUserInput(z.string(), {
+		clarificationPrompt: "What product are you looking for?",
+		extractionPatterns: [],
+	}).describe("Search query"),
 	category: z.string().optional().describe("Product category filter"),
 	maxResults: z.number().optional().describe("Maximum number of results"),
 });
 
 const createOrderParams = z.object({
-	productIds: z.array(z.string()).describe("Array of product IDs"),
-	customerPhone: z.string().describe("Customer phone number"),
-	deliveryAddress: z.string().describe("Delivery address"),
+	productIds: requireUserInput(z.array(z.string()), {
+		clarificationPrompt: "Which products would you like to order? (e.g., prod-1, prod-2)",
+		extractionPatterns: [/prod-\w+/g],
+	}).describe("Array of product IDs"),
+	customerPhone: requireUserInput(z.string(), {
+		clarificationPrompt: "What's your phone number for delivery?",
+		extractionPatterns: [/\d{10,}/],
+	}).describe("Customer phone number"),
+	deliveryAddress: requireUserInput(z.string(), {
+		clarificationPrompt: "What's your delivery address?",
+		extractionPatterns: [],
+	}).describe("Delivery address"),
 });
 
 const trackOrderParams = z.object({
-	orderId: z.string().describe("Order ID to track"),
+	orderId: requireUserInput(z.string(), {
+		clarificationPrompt: "What's your order ID?",
+		extractionPatterns: [/ORD-\w+/i],
+	}).describe("Order ID to track"),
 });
 
 // ===== TOOLS =====

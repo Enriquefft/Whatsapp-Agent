@@ -20,6 +20,7 @@ import {
 	createWhatsAppAgent,
 	createKapsoIntegration,
 	defineTool,
+	requireUserInput,
 } from "../packages/core/src/index.js";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
@@ -28,16 +29,37 @@ import { serve } from "@hono/node-server";
 
 // Define parameters schemas for type inference
 const bookAppointmentParams = z.object({
-	date: z.string().describe("Date in YYYY-MM-DD format"),
-	time: z.string().describe("Time in HH:MM format"),
-	service: z.string().describe("Type of service"),
-	customerName: z.string().describe("Customer name"),
-	customerPhone: z.string().describe("Customer phone number"),
+	date: requireUserInput(z.string(), {
+		clarificationPrompt: "What date would you like to book? (YYYY-MM-DD format)",
+		extractionPatterns: [/\d{4}-\d{2}-\d{2}/],
+	}).describe("Date in YYYY-MM-DD format"),
+	time: requireUserInput(z.string(), {
+		clarificationPrompt: "What time would you prefer? (HH:MM format)",
+		extractionPatterns: [/\d{2}:\d{2}/],
+	}).describe("Time in HH:MM format"),
+	service: requireUserInput(z.string(), {
+		clarificationPrompt: "What service would you like? (General Consultation, Dental Checkup, Eye Examination, Physical Therapy, or Vaccination)",
+		extractionPatterns: [/(?:General Consultation|Dental Checkup|Eye Examination|Physical Therapy|Vaccination)/i],
+	}).describe("Type of service"),
+	customerName: requireUserInput(z.string(), {
+		clarificationPrompt: "What's your name?",
+		extractionPatterns: [],
+	}).describe("Customer name"),
+	customerPhone: requireUserInput(z.string(), {
+		clarificationPrompt: "What's your phone number?",
+		extractionPatterns: [/\d{10,}/],
+	}).describe("Customer phone number"),
 });
 
 const checkAvailabilityParams = z.object({
-	date: z.string().describe("Date in YYYY-MM-DD format"),
-	service: z.string().describe("Type of service"),
+	date: requireUserInput(z.string(), {
+		clarificationPrompt: "What date would you like to check? (YYYY-MM-DD format)",
+		extractionPatterns: [/\d{4}-\d{2}-\d{2}/],
+	}).describe("Date in YYYY-MM-DD format"),
+	service: requireUserInput(z.string(), {
+		clarificationPrompt: "What service would you like to check availability for?",
+		extractionPatterns: [/(?:General Consultation|Dental Checkup|Eye Examination|Physical Therapy|Vaccination)/i],
+	}).describe("Type of service"),
 });
 
 // Define your agent tools
