@@ -291,9 +291,13 @@ export function createWindowTracker(config: WindowTrackerConfig = {}): WindowTra
       openedAt: existing?.openedAt ?? now,
       expiresAt,
       messageCount: (existing?.messageCount ?? 0) + 1,
-      lastMessageId: messageId,
-      tenantId,
     };
+    if (messageId !== undefined) {
+      entry.lastMessageId = messageId;
+    }
+    if (tenantId !== undefined) {
+      entry.tenantId = tenantId;
+    }
 
     await storage.set(key, entry);
 
@@ -324,12 +328,15 @@ export function createWindowTracker(config: WindowTrackerConfig = {}): WindowTra
     const remainingMs = Math.max(0, entry.expiresAt.getTime() - now.getTime());
     const isOpen = remainingMs > 0;
 
-    return {
+    const status: WindowStatus = {
       isOpen,
       remainingMs,
       remainingFormatted: formatDuration(remainingMs),
-      entry: isOpen ? entry : undefined,
     };
+    if (isOpen) {
+      status.entry = entry;
+    }
+    return status;
   }
 
   async function isOpen(userId: string, tenantId?: string): Promise<boolean> {

@@ -52,38 +52,68 @@ function parseTextMessage(
     return null;
   }
 
-  return {
+  const result: ParsedTextMessage = {
     type: "text",
     id: message.id,
     from: message.from,
     timestamp: parseTimestamp(message.timestamp),
     phoneNumberId,
     text: message.text.body,
-    replyTo: message.context?.id,
     contact: getContact(contacts, message.from),
   };
+
+  if (message.context?.id !== undefined) {
+    result.replyTo = message.context.id;
+  }
+
+  return result;
 }
 
 /**
  * Helper to extract media data from message
+ * Returns a normalized media object with strict optional properties
  */
 function getMessageMedia(message: IncomingMessage): { id: string; mime_type: string; caption?: string; filename?: string } | null {
+  // Source media type matches the message schema types which have `| undefined` on optional props
+  type SourceMediaType = {
+    id: string;
+    mime_type: string;
+    sha256: string;
+    caption?: string | undefined;
+    filename?: string | undefined;
+  };
+  let sourceMedia: SourceMediaType | undefined;
+
   if (message.type === "image" && message.image) {
-    return message.image;
+    sourceMedia = message.image;
+  } else if (message.type === "video" && message.video) {
+    sourceMedia = message.video;
+  } else if (message.type === "audio" && message.audio) {
+    sourceMedia = message.audio;
+  } else if (message.type === "document" && message.document) {
+    sourceMedia = message.document;
+  } else if (message.type === "sticker" && message.sticker) {
+    sourceMedia = message.sticker;
   }
-  if (message.type === "video" && message.video) {
-    return message.video;
+
+  if (!sourceMedia) {
+    return null;
   }
-  if (message.type === "audio" && message.audio) {
-    return message.audio;
+
+  // Build result with conditional optional properties
+  const result: { id: string; mime_type: string; caption?: string; filename?: string } = {
+    id: sourceMedia.id,
+    mime_type: sourceMedia.mime_type,
+  };
+
+  if (sourceMedia.caption !== undefined) {
+    result.caption = sourceMedia.caption;
   }
-  if (message.type === "document" && message.document) {
-    return message.document;
+  if (sourceMedia.filename !== undefined) {
+    result.filename = sourceMedia.filename;
   }
-  if (message.type === "sticker" && message.sticker) {
-    return message.sticker;
-  }
-  return null;
+
+  return result;
 }
 
 /**
@@ -109,7 +139,7 @@ function parseMediaMessage(
     return null;
   }
 
-  return {
+  const result: ParsedMediaMessage = {
     type: message.type,
     id: message.id,
     from: message.from,
@@ -117,10 +147,17 @@ function parseMediaMessage(
     phoneNumberId,
     mediaId: mediaData.id,
     mimeType: mediaData.mime_type,
-    caption: mediaData.caption,
-    filename: mediaData.filename,
     contact: getContact(contacts, message.from),
   };
+
+  if (mediaData.caption !== undefined) {
+    result.caption = mediaData.caption;
+  }
+  if (mediaData.filename !== undefined) {
+    result.filename = mediaData.filename;
+  }
+
+  return result;
 }
 
 /**
@@ -135,7 +172,7 @@ function parseLocationMessage(
     return null;
   }
 
-  return {
+  const result: ParsedLocationMessage = {
     type: "location",
     id: message.id,
     from: message.from,
@@ -143,10 +180,17 @@ function parseLocationMessage(
     phoneNumberId,
     latitude: message.location.latitude,
     longitude: message.location.longitude,
-    name: message.location.name,
-    address: message.location.address,
     contact: getContact(contacts, message.from),
   };
+
+  if (message.location.name !== undefined) {
+    result.name = message.location.name;
+  }
+  if (message.location.address !== undefined) {
+    result.address = message.location.address;
+  }
+
+  return result;
 }
 
 /**
@@ -199,7 +243,7 @@ function parseInteractiveMessage(
       flowData = undefined;
     }
 
-    return {
+    const result: ParsedInteractiveMessage = {
       type: "interactive",
       id: message.id,
       from: message.from,
@@ -208,9 +252,14 @@ function parseInteractiveMessage(
       interactiveType: "flow_reply",
       selectedId: interactive.nfm_reply.name || "",
       selectedTitle: interactive.nfm_reply.body || "",
-      flowData,
       contact: getContact(contacts, message.from),
     };
+
+    if (flowData !== undefined) {
+      result.flowData = flowData;
+    }
+
+    return result;
   }
 
   return null;
@@ -237,30 +286,37 @@ function parseIncomingMessage(
  * Parse status update
  */
 function parseStatusUpdate(status: MessageStatus): ParsedStatusUpdate {
-  let error: ParsedStatusUpdate["error"];
-  if (status.errors && status.errors.length > 0) {
-    const firstError = status.errors[0];
-    if (firstError) {
-      error = {
-        code: firstError.code,
-        title: firstError.title,
-        message: firstError.message,
-      };
-    }
-  }
-
-  return {
+  const result: ParsedStatusUpdate = {
     type: "status",
     messageId: status.id,
     status: status.status,
     timestamp: parseTimestamp(status.timestamp),
     recipientId: status.recipient_id,
-    conversationId: status.conversation?.id,
-    conversationExpiry: status.conversation?.expiration_timestamp
-      ? parseTimestamp(status.conversation.expiration_timestamp)
-      : undefined,
-    error,
   };
+
+  if (status.conversation?.id !== undefined) {
+    result.conversationId = status.conversation.id;
+  }
+
+  if (status.conversation?.expiration_timestamp !== undefined) {
+    result.conversationExpiry = parseTimestamp(status.conversation.expiration_timestamp);
+  }
+
+  if (status.errors && status.errors.length > 0) {
+    const firstError = status.errors[0];
+    if (firstError) {
+      const errorObj: { code: number; title: string; message?: string } = {
+        code: firstError.code,
+        title: firstError.title,
+      };
+      if (firstError.message !== undefined) {
+        errorObj.message = firstError.message;
+      }
+      result.error = errorObj;
+    }
+  }
+
+  return result;
 }
 
 /**
@@ -271,7 +327,7 @@ function parseCallEvent(
   phoneNumberId: string,
   contacts: Array<{ wa_id: string; profile: { name: string } }> | undefined
 ): ParsedCallEvent {
-  return {
+  const result: ParsedCallEvent = {
     type: "call",
     id: call.id,
     callId: call.call.call_id,
@@ -280,10 +336,17 @@ function parseCallEvent(
     phoneNumberId,
     status: call.call.status,
     direction: call.call.direction,
-    duration: call.call.duration,
-    endReason: call.call.end_reason,
     contact: getContact(contacts, call.from),
   };
+
+  if (call.call.duration !== undefined) {
+    result.duration = call.call.duration;
+  }
+  if (call.call.end_reason !== undefined) {
+    result.endReason = call.call.end_reason;
+  }
+
+  return result;
 }
 
 /**

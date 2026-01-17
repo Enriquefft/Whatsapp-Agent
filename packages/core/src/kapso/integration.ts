@@ -136,57 +136,74 @@ export function createKapsoIntegration(
   agent: Agent,
   config: KapsoIntegrationConfig
 ): KapsoIntegration {
-  // Create API client
-  const apiClient = createKapsoClient({
+  // Create API client config with conditional optional properties
+  const apiClientConfig: Parameters<typeof createKapsoClient>[0] = {
     accessToken: config.accessToken,
     phoneNumberId: config.phoneNumberId,
-    baseUrl: config.apiBaseUrl,
-    timeout: config.apiTimeout,
-    debug: config.debug,
-  });
+  };
+  if (config.apiBaseUrl !== undefined) {
+    apiClientConfig.baseUrl = config.apiBaseUrl;
+  }
+  if (config.apiTimeout !== undefined) {
+    apiClientConfig.timeout = config.apiTimeout;
+  }
+  if (config.debug !== undefined) {
+    apiClientConfig.debug = config.debug;
+  }
+  const apiClient = createKapsoClient(apiClientConfig);
 
-  // Create production message handler
-  const textHandler = createProductionTextHandler(agent, apiClient, {
-    tenantId: config.tenantId,
+  // Create production message handler with conditional options
+  const textHandlerOptions: Parameters<typeof createProductionTextHandler>[2] = {
     markAsRead: config.markAsRead ?? true,
-  });
+  };
+  if (config.tenantId !== undefined) {
+    textHandlerOptions.tenantId = config.tenantId;
+  }
+  const textHandler = createProductionTextHandler(agent, apiClient, textHandlerOptions);
 
-  // Create webhook handler
+  // Build handlers object with conditional optional properties
+  const handlers: WebhookHandlerConfig["handlers"] = {
+    // Handle text messages
+    onText: textHandler,
+
+    // Handle media messages (with captions)
+    onMedia: textHandler,
+
+    // Error handling
+    onError: async (error, event) => {
+      console.error(`[Kapso] Handler error for ${event.type}:`, error);
+    },
+  };
+
+  // Conditionally add debug handlers
+  if (config.debug) {
+    handlers.onStatus = async (event) => {
+      console.log(`[Kapso] Status update: ${event.messageId} -> ${event.status}`);
+    };
+    handlers.onCall = async (event) => {
+      console.log(`[Kapso] Call event: ${event.callId} (${event.status})`);
+    };
+  }
+
+  // Build error handler config with conditional optional properties
+  const errorHandler: WebhookHandlerConfig["errorHandler"] = {
+    logErrors: true,
+  };
+  if (config.debug !== undefined) {
+    errorHandler.includeDetails = config.debug;
+  }
+
+  // Create webhook handler config
   const webhookHandlerConfig: WebhookHandlerConfig = {
     secret: config.webhookSecret,
     verifyToken: config.verifyToken,
     timeout: config.webhookTimeout ?? 5000,
-    debug: config.debug,
-    handlers: {
-      // Handle text messages
-      onText: textHandler,
-
-      // Handle media messages (with captions)
-      onMedia: textHandler,
-
-      // Log other events
-      onStatus: config.debug
-        ? async (event) => {
-            console.log(`[Kapso] Status update: ${event.messageId} -> ${event.status}`);
-          }
-        : undefined,
-
-      onCall: config.debug
-        ? async (event) => {
-            console.log(`[Kapso] Call event: ${event.callId} (${event.status})`);
-          }
-        : undefined,
-
-      // Error handling
-      onError: async (error, event) => {
-        console.error(`[Kapso] Handler error for ${event.type}:`, error);
-      },
-    },
-    errorHandler: {
-      logErrors: true,
-      includeDetails: config.debug,
-    },
+    handlers,
+    errorHandler,
   };
+  if (config.debug !== undefined) {
+    webhookHandlerConfig.debug = config.debug;
+  }
 
   const webhook = createWebhookHandler(webhookHandlerConfig);
 
@@ -198,9 +215,12 @@ export function createKapsoIntegration(
 }
 
 /**
- * Quick setup helper for common frameworks
+ * Framework-specific handlers for production deployment
+ *
+ * Provides ready-to-use handlers for popular web frameworks.
+ * Each handler wraps the Kapso integration for the specific framework's conventions.
  */
-export const KapsoSetup = {
+export const FrameworkHandlers = {
   /**
    * Setup for Hono
    */
@@ -271,8 +291,8 @@ export const KapsoSetup = {
         reply: { status: (code: number) => { send: (body: string) => void } }
       ) => {
         // Build full URL from Fastify request
-        const protocol = request.headers["x-forwarded-proto"] || "http";
-        const host = request.headers.host || "localhost";
+        const protocol = request.headers["x-forwarded-proto"] ?? "http";
+        const host = request.headers["host"] ?? "localhost";
         const fullUrl = `${protocol}://${host}${request.url}`;
 
         // Convert Fastify request to Web Request
