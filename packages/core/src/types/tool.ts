@@ -36,6 +36,28 @@ export interface Tool<TParams = unknown, TReturn = unknown> {
 	metadata?: Record<string, unknown> | import("./metadata.js").ToolMetadata;
 }
 
+/**
+ * Type guard to check if a Zod schema is an object schema with shape
+ */
+export function isObjectSchema(schema: z.ZodType<unknown>): schema is z.ZodObject<z.ZodRawShape> {
+	return '_def' in schema && typeof (schema as z.ZodObject<z.ZodRawShape>).shape === 'object';
+}
+
+/**
+ * Get the shape of a tool's parameters schema
+ * All tools use z.object() which has a shape property
+ * Returns undefined if the schema doesn't have a shape (shouldn't happen for valid tools)
+ *
+ * Note: Returns Readonly<Record<string, unknown>> because Zod v4's internal types
+ * are not directly compatible with the public ZodType interface.
+ */
+export function getToolParameterShape(tool: Tool): Readonly<Record<string, unknown>> | undefined {
+	if (isObjectSchema(tool.parameters)) {
+		return tool.parameters.shape;
+	}
+	return undefined;
+}
+
 // =============================================================================
 // Tool Context
 // =============================================================================
