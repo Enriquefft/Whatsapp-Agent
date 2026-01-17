@@ -16,94 +16,124 @@
  * Run: npx tsx examples/06-production-hono.ts
  */
 
-import { createWhatsAppAgent, createKapsoIntegration } from "../packages/core/src/index.js";
+import {
+	createWhatsAppAgent,
+	createKapsoIntegration,
+	defineTool,
+} from "../packages/core/src/index.js";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 
+// Define parameters schemas for type inference
+const bookAppointmentParams = z.object({
+	date: z.string().describe("Date in YYYY-MM-DD format"),
+	time: z.string().describe("Time in HH:MM format"),
+	service: z.string().describe("Type of service"),
+	customerName: z.string().describe("Customer name"),
+	customerPhone: z.string().describe("Customer phone number"),
+});
+
+const checkAvailabilityParams = z.object({
+	date: z.string().describe("Date in YYYY-MM-DD format"),
+	service: z.string().describe("Type of service"),
+});
+
 // Define your agent tools
-// Note: Using inline type to avoid Zod v3/v4 compatibility issues
-const bookAppointment = {
-  name: "book_appointment",
-  description: "Book an appointment for a customer",
-  parameters: z.object({
-    date: z.string().describe("Date in YYYY-MM-DD format"),
-    time: z.string().describe("Time in HH:MM format"),
-    service: z.string().describe("Type of service"),
-    customerName: z.string().describe("Customer name"),
-    customerPhone: z.string().describe("Customer phone number"),
-  }) as any,
-  execute: async ({ date, time, service, customerName, customerPhone }) => {
-    // Integrate with your booking system here
-    console.log(`📅 Booking appointment for ${customerName}:`, { date, time, service });
+const bookAppointment = defineTool({
+	name: "book_appointment",
+	description: "Book an appointment for a customer",
+	parameters: bookAppointmentParams,
+	execute: async (
+		params: z.infer<typeof bookAppointmentParams>,
+		_context,
+	) => {
+		// Integrate with your booking system here
+		console.log(`📅 Booking appointment for ${params.customerName}:`, {
+			date: params.date,
+			time: params.time,
+			service: params.service,
+		});
 
-    const appointmentId = `APT-${Date.now().toString(36).toUpperCase()}`;
-    return {
-      confirmed: true,
-      appointmentId,
-      date,
-      time,
-      service,
-      customerName,
-      customerPhone,
-      message: `Appointment confirmed! ID: ${appointmentId} for ${date} at ${time}`,
-    };
-  },
-};
+		const appointmentId = `APT-${Date.now().toString(36).toUpperCase()}`;
+		return {
+			confirmed: true,
+			appointmentId,
+			date: params.date,
+			time: params.time,
+			service: params.service,
+			customerName: params.customerName,
+			customerPhone: params.customerPhone,
+			message: `Appointment confirmed! ID: ${appointmentId} for ${params.date} at ${params.time}`,
+		};
+	},
+});
 
-const checkAvailability = {
-  name: "check_availability",
-  description: "Check available appointment slots for a specific date and service",
-  parameters: z.object({
-    date: z.string().describe("Date in YYYY-MM-DD format"),
-    service: z.string().describe("Type of service"),
-  }) as any,
-  execute: async ({ date, service }) => {
-    // Query your booking system here
-    // This is a simulation
-    const slots = ["09:00", "10:30", "14:00", "15:30", "17:00"];
-    const availableSlots = slots.filter(() => Math.random() > 0.3);
+const checkAvailability = defineTool({
+	name: "check_availability",
+	description: "Check available appointment slots for a specific date and service",
+	parameters: checkAvailabilityParams,
+	execute: async (
+		params: z.infer<typeof checkAvailabilityParams>,
+		_context,
+	) => {
+		// Query your booking system here
+		// This is a simulation
+		const slots = ["09:00", "10:30", "14:00", "15:30", "17:00"];
+		const availableSlots = slots.filter(() => Math.random() > 0.3);
 
-    return {
-      date,
-      service,
-      availableSlots: availableSlots.length > 0 ? availableSlots : ["No slots available"],
-      message:
-        availableSlots.length > 0
-          ? `Available slots for ${service} on ${date}: ${availableSlots.join(", ")}`
-          : `No slots available for ${service} on ${date}. Please try another date.`,
-    };
-  },
-};
+		return {
+			date: params.date,
+			service: params.service,
+			availableSlots:
+				availableSlots.length > 0 ? availableSlots : ["No slots available"],
+			message:
+				availableSlots.length > 0
+					? `Available slots for ${params.service} on ${params.date}: ${availableSlots.join(", ")}`
+					: `No slots available for ${params.service} on ${params.date}. Please try another date.`,
+		};
+	},
+});
 
 // Validate environment variables
 function validateEnv() {
-  const required = [
-    "KAPSO_ACCESS_TOKEN",
-    "KAPSO_PHONE_NUMBER_ID",
-    "KAPSO_WEBHOOK_SECRET",
-    "KAPSO_VERIFY_TOKEN",
-  ];
+	const required = [
+		"KAPSO_ACCESS_TOKEN",
+		"KAPSO_PHONE_NUMBER_ID",
+		"KAPSO_WEBHOOK_SECRET",
+		"KAPSO_VERIFY_TOKEN",
+	];
 
-  const missing = required.filter((key) => !process.env[key]);
+	const missing = required.filter((key) => !process.env[key]);
 
-  if (missing.length > 0) {
-    console.error("❌ Missing required environment variables:");
-    missing.forEach((key) => console.error(`   - ${key}`));
-    console.error("\nPlease set these environment variables and try again.");
-    process.exit(1);
-  }
+	if (missing.length > 0) {
+		console.error("❌ Missing required environment variables:");
+		missing.forEach((key) => console.error(`   - ${key}`));
+		console.error("\nPlease set these environment variables and try again.");
+		process.exit(1);
+	}
 }
 
 // Main function
 async function main() {
-  validateEnv();
+	validateEnv();
 
-  // Create your agent
-  const agent = createWhatsAppAgent({
-    model: anthropic("claude-sonnet-4-20250514") as any,
-    systemPrompt: `You are a professional appointment booking assistant for a healthcare clinic.
+	// Get environment variables with bracket notation (required for noUncheckedIndexedAccess)
+	const accessToken = process.env["KAPSO_ACCESS_TOKEN"];
+	const phoneNumberId = process.env["KAPSO_PHONE_NUMBER_ID"];
+	const webhookSecret = process.env["KAPSO_WEBHOOK_SECRET"];
+	const verifyToken = process.env["KAPSO_VERIFY_TOKEN"];
+
+	// These are validated above, so we can assert they exist
+	if (!accessToken || !phoneNumberId || !webhookSecret || !verifyToken) {
+		throw new Error("Environment variables not set");
+	}
+
+	// Create your agent
+	const agent = createWhatsAppAgent({
+		model: anthropic("claude-sonnet-4-20250514"),
+		systemPrompt: `You are a professional appointment booking assistant for a healthcare clinic.
 
 Your role is to:
 - Help customers book appointments using the book_appointment tool
@@ -122,65 +152,70 @@ Working hours: Monday-Friday 9:00 AM - 6:00 PM
 Location: 456 Health Street, Medical Center
 
 Always be polite, efficient, and helpful. When booking, always confirm the details with the customer.`,
-    tools: [bookAppointment, checkAvailability],
-  });
+		tools: [bookAppointment, checkAvailability],
+	});
 
-  // Create Kapso integration
-  const kapso = createKapsoIntegration(agent, {
-    accessToken: process.env.KAPSO_ACCESS_TOKEN!,
-    phoneNumberId: process.env.KAPSO_PHONE_NUMBER_ID!,
-    webhookSecret: process.env.KAPSO_WEBHOOK_SECRET!,
-    verifyToken: process.env.KAPSO_VERIFY_TOKEN!,
-    debug: process.env.NODE_ENV !== "production",
-  });
+	// Create Kapso integration
+	const kapso = createKapsoIntegration(agent, {
+		accessToken,
+		phoneNumberId,
+		webhookSecret,
+		verifyToken,
+		debug: process.env["NODE_ENV"] !== "production",
+	});
 
-  // Create Hono app
-  const app = new Hono();
+	// Create Hono app
+	const app = new Hono();
 
-  // Health check
-  app.get("/health", (c) => {
-    return c.json({
-      status: "ok",
-      timestamp: new Date().toISOString(),
-      environment: process.env.NODE_ENV || "development",
-    });
-  });
+	// Health check
+	app.get("/health", (c) => {
+		return c.json({
+			status: "ok",
+			timestamp: new Date().toISOString(),
+			environment: process.env["NODE_ENV"] ?? "development",
+		});
+	});
 
-  // Webhook endpoint
-  // GET: Verification challenge from Kapso
-  // POST: Incoming WhatsApp messages
-  app.all("/webhook", async (c) => {
-    return await kapso.webhookHandler(c.req.raw);
-  });
+	// Webhook endpoint
+	// GET: Verification challenge from Kapso
+	// POST: Incoming WhatsApp messages
+	app.all("/webhook", async (c) => {
+		return await kapso.webhookHandler(c.req.raw);
+	});
 
-  // Optional: Send message endpoint (for testing)
-  app.post("/send", async (c) => {
-    try {
-      const body = await c.req.json<{ to: string; text: string }>();
+	// Optional: Send message endpoint (for testing)
+	app.post("/send", async (c) => {
+		try {
+			const body = await c.req.json<{ to: string; text: string }>();
 
-      if (!body.to || !body.text) {
-        return c.json({ error: "Missing 'to' or 'text' field" }, 400);
-      }
+			if (!body.to || !body.text) {
+				return c.json({ error: "Missing 'to' or 'text' field" }, 400);
+			}
 
-      const result = await kapso.apiClient.sendText(body.to, body.text);
+			const result = await kapso.apiClient.sendText(body.to, body.text);
+			const firstMessage = result.messages[0];
 
-      return c.json({
-        success: true,
-        messageId: result.messages[0].id,
-      });
-    } catch (error) {
-      console.error("Error sending message:", error);
-      return c.json({ error: "Failed to send message" }, 500);
-    }
-  });
+			if (!firstMessage) {
+				return c.json({ error: "No message ID returned" }, 500);
+			}
 
-  // Start server
-  const port = parseInt(process.env.PORT || "3000", 10);
+			return c.json({
+				success: true,
+				messageId: firstMessage.id,
+			});
+		} catch (error) {
+			console.error("Error sending message:", error);
+			return c.json({ error: "Failed to send message" }, 500);
+		}
+	});
 
-  console.log(`
+	// Start server
+	const port = parseInt(process.env["PORT"] ?? "3000", 10);
+
+	console.log(`
 🚀 WhatsAgent Production Server
 
-Environment: ${process.env.NODE_ENV || "development"}
+Environment: ${process.env["NODE_ENV"] ?? "development"}
 Port: ${port}
 Webhook URL: http://localhost:${port}/webhook
 
@@ -193,10 +228,10 @@ Webhook URL: http://localhost:${port}/webhook
 📱 Your agent is now ready to receive WhatsApp messages!
 `);
 
-  serve({
-    fetch: app.fetch,
-    port,
-  });
+	serve({
+		fetch: app.fetch,
+		port,
+	});
 }
 
 // Run

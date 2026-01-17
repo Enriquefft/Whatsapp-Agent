@@ -187,12 +187,15 @@ description: "Implementation tasks for WhatsAgent Core Library"
 
 #### Framework Adapters
 
+> **NOTE**: Framework adapters are implemented as `FrameworkHandlers.*` utilities in `packages/core/src/kapso/integration.ts`,
+> NOT as separate packages. The `packages/adapters/` directories were removed as they were empty placeholders.
+
 - [x] T075 [P] [US2] Web Standard handler - **COMPLETED** (KapsoIntegration.webhookHandler uses Web Standard Request/Response)
-- [x] T076 [P] [US2] Next.js adapter - **COMPLETED** (KapsoSetup.nextjs() in integration.ts)
-- [x] T077 [P] [US2] Hono adapter - **COMPLETED** (KapsoSetup.hono() in integration.ts)
-- [x] T078 [P] [US2] Express adapter - **COMPLETED** (KapsoSetup.express() in integration.ts)
-- [x] T079 [P] [US2] Create Fastify adapter in packages/core/src/kapso/integration.ts - **COMPLETED** (2026-01-17) (KapsoSetup.fastify())
-- [x] T080 [P] [US2] Create Elysia adapter in packages/core/src/kapso/integration.ts - **COMPLETED** (2026-01-17) (KapsoSetup.elysia())
+- [x] T076 [P] [US2] Next.js adapter - **COMPLETED** (FrameworkHandlers.nextjs() in integration.ts)
+- [x] T077 [P] [US2] Hono adapter - **COMPLETED** (FrameworkHandlers.hono() in integration.ts)
+- [x] T078 [P] [US2] Express adapter - **COMPLETED** (FrameworkHandlers.express() in integration.ts)
+- [x] T079 [P] [US2] Create Fastify adapter in packages/core/src/kapso/integration.ts - **COMPLETED** (2026-01-17) (FrameworkHandlers.fastify())
+- [x] T080 [P] [US2] Create Elysia adapter in packages/core/src/kapso/integration.ts - **COMPLETED** (2026-01-17) (FrameworkHandlers.elysia())
 
 #### Agent Integration
 
@@ -214,10 +217,10 @@ description: "Implementation tasks for WhatsAgent Core Library"
 
 ### Tests for User Story 3 ⚠️
 
-- [x] T086 [P] [US3] Contract test for checkpoint provider interface in packages/core/tests/contract/checkpoint-provider.test.ts - **COMPLETED** (482 lines, currently skipped)
-- [x] T087 [P] [US3] Integration test for graph execution in packages/core/tests/integration/graph-executor.test.ts - **COMPLETED** (currently skipped)
-- [x] T088 [P] [US3] Integration test for state recovery in packages/core/tests/integration/state-recovery.test.ts - **COMPLETED** (currently skipped)
-- [x] T089 [P] [US3] E2E test for multi-node workflow in packages/core/tests/e2e/graph-workflow.spec.ts - **COMPLETED** (currently skipped)
+- [x] T086 [P] [US3] Contract test for checkpoint provider interface in packages/core/tests/contract/checkpoint-provider.test.ts - **COMPLETED** (482 lines, currently skipped due to type refinements)
+- [x] T087 [P] [US3] Integration test for graph execution in packages/core/tests/integration/graph-executor.test.ts - **COMPLETED** (currently skipped due to type refinements)
+- [x] T088 [P] [US3] Integration test for state recovery in packages/core/tests/integration/state-recovery.test.ts - **ACTIVE** (17 passing - 2026-01-17)
+- [x] T089 [P] [US3] E2E test for multi-node workflow in packages/core/tests/e2e/graph-workflow.spec.ts - **TDD SCAFFOLD** (tests commented awaiting agent.handleMessage API)
 
 ### Implementation for User Story 3
 
@@ -276,9 +279,13 @@ description: "Implementation tasks for WhatsAgent Core Library"
 
 **✅ Checkpoint**: All user stories (US1, US2, US3) should now be independently functional
 
-**✅ PHASE 5 COMPLETE (2026-01-16)**:
+**✅ PHASE 5 COMPLETE (2026-01-17)**:
 - All 28 implementation tasks (T090-T117) completed
-- 4 test suites written (T086-T089) - currently skipped, ready for validation
+- 4 test suites written:
+  - T086 (checkpoint-provider.test.ts): Skipped pending type refinements
+  - T087 (graph-executor.test.ts): Skipped pending type refinements
+  - T088 (state-recovery.test.ts): **ACTIVE** - 17 passing
+  - T089 (graph-workflow.spec.ts): TDD scaffold awaiting agent.handleMessage API
 - Orchestration module fully integrated into agent framework
 - Graph mode operational through standard `createWhatsAppAgent()` API
 - 100% backward compatibility maintained

@@ -25,6 +25,7 @@ import {
   createGraphConfig,
   createFlow,
   startCLISimulator,
+  createAssistantMessage,
 } from "../packages/core/src/index.js";
 import type { ConversationState } from "../packages/core/src/types/state.js";
 
@@ -34,17 +35,18 @@ import type { ConversationState } from "../packages/core/src/types/state.js";
 
 /**
  * Custom state that extends the base ConversationState with domain-specific fields
+ * Note: With exactOptionalPropertyTypes, optional fields must include | undefined
  */
 interface SupportAgentState extends ConversationState {
   data: {
     /** User intent classification */
-    intent?: "question" | "greeting" | "complaint" | "other";
+    intent?: "question" | "greeting" | "complaint" | "other" | undefined;
     /** Retrieved knowledge base documents */
-    retrievedDocs?: Array<{ content: string; score: number }>;
+    retrievedDocs?: Array<{ content: string; score: number }> | undefined;
     /** Whether the issue requires human handoff */
-    requiresHandoff?: boolean;
+    requiresHandoff?: boolean | undefined;
     /** Conversation sentiment */
-    sentiment?: "positive" | "neutral" | "negative";
+    sentiment?: "positive" | "neutral" | "negative" | undefined;
   };
 }
 
@@ -66,7 +68,7 @@ const supportFlow = createFlow<SupportAgentState>("support-agent")
   // Node 1: Classify user intent
   .node("classify", async (state, context) => {
     const lastMessage = state.messages[state.messages.length - 1];
-    const content = lastMessage?.content.toLowerCase() ?? "";
+    const content = lastMessage?.content?.toLowerCase() ?? "";
 
     context.logger?.info?.("Classifying user intent...");
 
@@ -132,16 +134,14 @@ const supportFlow = createFlow<SupportAgentState>("support-agent")
       response = "Thank you for reaching out. How can I assist you today?";
     }
 
-    // Add response to messages
+    // Add response to messages using the helper for full Message type compliance
     return {
       messages: [
         ...state.messages,
-        {
-          id: `msg_${Date.now()}`,
-          role: "assistant" as const,
+        createAssistantMessage({
+          conversationId: state.conversationId,
           content: response,
-          timestamp: new Date(),
-        },
+        }),
       ],
     };
   })

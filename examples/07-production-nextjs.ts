@@ -14,109 +14,129 @@
  */
 
 // For testing in this repo, use relative import
-// In your Next.js project, use: import { createWhatsAppAgent, KapsoSetup } from "whatsagent";
-import { createWhatsAppAgent, KapsoSetup } from "../packages/core/src/index.js";
+// In your Next.js project, use: import { createWhatsAppAgent, FrameworkHandlers, defineTool } from "whatsagent";
+import {
+	createWhatsAppAgent,
+	FrameworkHandlers,
+	defineTool,
+} from "../packages/core/src/index.js";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 
+// ===== PARAMETER SCHEMAS =====
+
+const searchProductsParams = z.object({
+	query: z.string().describe("Search query"),
+	category: z.string().optional().describe("Product category filter"),
+	maxResults: z.number().optional().describe("Maximum number of results"),
+});
+
+const createOrderParams = z.object({
+	productIds: z.array(z.string()).describe("Array of product IDs"),
+	customerPhone: z.string().describe("Customer phone number"),
+	deliveryAddress: z.string().describe("Delivery address"),
+});
+
+const trackOrderParams = z.object({
+	orderId: z.string().describe("Order ID to track"),
+});
+
 // ===== TOOLS =====
 
-// Note: Using inline type to avoid Zod v3/v4 compatibility issues
-const searchProducts = {
-  name: "search_products",
-  description: "Search for products in the catalog",
-  parameters: z.object({
-    query: z.string().describe("Search query"),
-    category: z.string().optional().describe("Product category filter"),
-    maxResults: z.number().optional().describe("Maximum number of results"),
-  }) as any,
-  execute: async ({ query, category, maxResults = 5 }) => {
-    // Integrate with your product database here
-    console.log("🔍 Searching products:", { query, category, maxResults });
+const searchProducts = defineTool({
+	name: "search_products",
+	description: "Search for products in the catalog",
+	parameters: searchProductsParams,
+	execute: async (params: z.infer<typeof searchProductsParams>, _context) => {
+		const maxResults = params.maxResults ?? 5;
+		// Integrate with your product database here
+		console.log("🔍 Searching products:", {
+			query: params.query,
+			category: params.category,
+			maxResults,
+		});
 
-    // Simulated product search
-    return {
-      query,
-      category,
-      results: [
-        {
-          id: "prod-1",
-          name: "Premium Wireless Headphones",
-          price: 199.99,
-          category: "Electronics",
-          inStock: true,
-        },
-        {
-          id: "prod-2",
-          name: "Ergonomic Office Chair",
-          price: 349.99,
-          category: "Furniture",
-          inStock: true,
-        },
-        {
-          id: "prod-3",
-          name: "Mechanical Keyboard",
-          price: 149.99,
-          category: "Electronics",
-          inStock: false,
-        },
-      ].slice(0, maxResults),
-    };
-  },
-};
+		// Simulated product search
+		return {
+			query: params.query,
+			category: params.category,
+			results: [
+				{
+					id: "prod-1",
+					name: "Premium Wireless Headphones",
+					price: 199.99,
+					category: "Electronics",
+					inStock: true,
+				},
+				{
+					id: "prod-2",
+					name: "Ergonomic Office Chair",
+					price: 349.99,
+					category: "Furniture",
+					inStock: true,
+				},
+				{
+					id: "prod-3",
+					name: "Mechanical Keyboard",
+					price: 149.99,
+					category: "Electronics",
+					inStock: false,
+				},
+			].slice(0, maxResults),
+		};
+	},
+});
 
-const createOrder = {
-  name: "create_order",
-  description: "Create a new order for customer",
-  parameters: z.object({
-    productIds: z.array(z.string()).describe("Array of product IDs"),
-    customerPhone: z.string().describe("Customer phone number"),
-    deliveryAddress: z.string().describe("Delivery address"),
-  }) as any,
-  execute: async ({ productIds, customerPhone, deliveryAddress }) => {
-    // Integrate with your order management system here
-    console.log("📦 Creating order:", { productIds, customerPhone, deliveryAddress });
+const createOrder = defineTool({
+	name: "create_order",
+	description: "Create a new order for customer",
+	parameters: createOrderParams,
+	execute: async (params: z.infer<typeof createOrderParams>, _context) => {
+		// Integrate with your order management system here
+		console.log("📦 Creating order:", {
+			productIds: params.productIds,
+			customerPhone: params.customerPhone,
+			deliveryAddress: params.deliveryAddress,
+		});
 
-    const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
-    return {
-      orderId,
-      productIds,
-      customerPhone,
-      deliveryAddress,
-      status: "pending",
-      estimatedDelivery: "3-5 business days",
-      total: 549.98,
-      message: `Order ${orderId} created successfully! Estimated delivery: 3-5 business days.`,
-    };
-  },
-};
+		const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
+		return {
+			orderId,
+			productIds: params.productIds,
+			customerPhone: params.customerPhone,
+			deliveryAddress: params.deliveryAddress,
+			status: "pending",
+			estimatedDelivery: "3-5 business days",
+			total: 549.98,
+			message: `Order ${orderId} created successfully! Estimated delivery: 3-5 business days.`,
+		};
+	},
+});
 
-const trackOrder = {
-  name: "track_order",
-  description: "Track order status by order ID",
-  parameters: z.object({
-    orderId: z.string().describe("Order ID to track"),
-  }) as any,
-  execute: async ({ orderId }) => {
-    // Query your order tracking system here
-    console.log("📍 Tracking order:", orderId);
+const trackOrder = defineTool({
+	name: "track_order",
+	description: "Track order status by order ID",
+	parameters: trackOrderParams,
+	execute: async (params: z.infer<typeof trackOrderParams>, _context) => {
+		// Query your order tracking system here
+		console.log("📍 Tracking order:", params.orderId);
 
-    return {
-      orderId,
-      status: "in_transit",
-      location: "Distribution Center - Main City",
-      estimatedDelivery: "2026-01-18",
-      trackingNumber: "TRK123456789",
-      message: `Order ${orderId} is in transit. Expected delivery: 2026-01-18`,
-    };
-  },
-};
+		return {
+			orderId: params.orderId,
+			status: "in_transit",
+			location: "Distribution Center - Main City",
+			estimatedDelivery: "2026-01-18",
+			trackingNumber: "TRK123456789",
+			message: `Order ${params.orderId} is in transit. Expected delivery: 2026-01-18`,
+		};
+	},
+});
 
 // ===== AGENT =====
 
 const agent = createWhatsAppAgent({
-  model: anthropic("claude-sonnet-4-20250514") as any,
-  systemPrompt: `You are a helpful e-commerce assistant for TechStore.
+	model: anthropic("claude-sonnet-4-20250514"),
+	systemPrompt: `You are a helpful e-commerce assistant for TechStore.
 
 Your role is to:
 - Help customers find and discover products using the search_products tool
@@ -137,17 +157,30 @@ Product categories:
 - Accessories (cables, stands, organizers)
 
 Always be friendly, professional, and helpful. When a customer wants to make a purchase, collect their delivery address and create an order using the create_order tool.`,
-  tools: [searchProducts, createOrder, trackOrder],
+	tools: [searchProducts, createOrder, trackOrder],
 });
 
 // ===== KAPSO INTEGRATION =====
 
-const { GET, POST } = KapsoSetup.nextjs(agent, {
-  accessToken: process.env.KAPSO_ACCESS_TOKEN!,
-  phoneNumberId: process.env.KAPSO_PHONE_NUMBER_ID!,
-  webhookSecret: process.env.KAPSO_WEBHOOK_SECRET!,
-  verifyToken: process.env.KAPSO_VERIFY_TOKEN!,
-  debug: process.env.NODE_ENV !== "production",
+// Get environment variables with bracket notation (required for noUncheckedIndexedAccess)
+const accessToken = process.env["KAPSO_ACCESS_TOKEN"];
+const phoneNumberId = process.env["KAPSO_PHONE_NUMBER_ID"];
+const webhookSecret = process.env["KAPSO_WEBHOOK_SECRET"];
+const verifyToken = process.env["KAPSO_VERIFY_TOKEN"];
+
+// Validate at module load time for Next.js (will fail build if missing)
+if (!accessToken || !phoneNumberId || !webhookSecret || !verifyToken) {
+	throw new Error(
+		"Missing required Kapso environment variables. Please configure KAPSO_ACCESS_TOKEN, KAPSO_PHONE_NUMBER_ID, KAPSO_WEBHOOK_SECRET, and KAPSO_VERIFY_TOKEN.",
+	);
+}
+
+const { GET, POST } = FrameworkHandlers.nextjs(agent, {
+	accessToken,
+	phoneNumberId,
+	webhookSecret,
+	verifyToken,
+	debug: process.env["NODE_ENV"] !== "production",
 });
 
 export { GET, POST };
