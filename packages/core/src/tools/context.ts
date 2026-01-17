@@ -30,13 +30,18 @@ export function buildToolContext(params: {
   channel: "text" | "voice";
   metadata?: Record<string, unknown>;
 }): ToolContext {
-  return {
+  const result: ToolContext = {
     conversationId: params.conversationId,
     userId: params.userId,
-    tenantId: params.tenantId,
     channel: params.channel,
-    metadata: params.metadata,
   };
+  if (params.tenantId !== undefined) {
+    result.tenantId = params.tenantId;
+  }
+  if (params.metadata !== undefined) {
+    result.metadata = params.metadata;
+  }
+  return result;
 }
 
 /**

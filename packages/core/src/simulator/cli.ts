@@ -75,12 +75,17 @@ export class CLISimulator {
 
       // Handle commands
       if (trimmed.startsWith("/")) {
-        const commandResult = await executeCommand(trimmed, {
+        const commandContext: Parameters<typeof executeCommand>[1] = {
           agent: this.agent,
-          conversationId: this.conversationId,
           userId: this.userId,
-          tenantId: this.tenantId,
-        });
+        };
+        if (this.conversationId !== undefined) {
+          commandContext.conversationId = this.conversationId;
+        }
+        if (this.tenantId !== undefined) {
+          commandContext.tenantId = this.tenantId;
+        }
+        const commandResult = await executeCommand(trimmed, commandContext);
 
         if (commandResult.exit) {
           this.stop();
@@ -101,12 +106,17 @@ export class CLISimulator {
 
       // Process user message
       try {
-        const result = await handleMessage(this.agent, {
+        const handleOptions: Parameters<typeof handleMessage>[1] = {
           userId: this.userId,
           text: trimmed,
-          tenantId: this.tenantId,
-          conversationId: this.conversationId,
-        });
+        };
+        if (this.tenantId !== undefined) {
+          handleOptions.tenantId = this.tenantId;
+        }
+        if (this.conversationId !== undefined) {
+          handleOptions.conversationId = this.conversationId;
+        }
+        const result = await handleMessage(this.agent, handleOptions);
 
         this.conversationId = result.conversationId;
 

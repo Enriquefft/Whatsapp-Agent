@@ -71,7 +71,12 @@ export async function handleMessage(
 
   if (!conversation) {
     // Use the provided conversationId if available, otherwise generate a new one
-    conversation = createConversation({ id: existingConvId, userId, tenantId, channel });
+    conversation = createConversation({
+      userId,
+      channel,
+      ...(existingConvId !== undefined && { id: existingConvId }),
+      ...(tenantId !== undefined && { tenantId }),
+    });
     conversationId = conversation.id;
     await memory.saveConversation(conversation);
   } else {
@@ -92,16 +97,15 @@ export async function handleMessage(
   if (hasGraphCapabilities(agent)) {
     const graphAgent = agent as GraphAgent<ConversationState>;
 
-    // Build initial state from user message
+    // Build initial state from user message - use the full userMessage since it's already properly formed
     const initialState: Partial<ConversationState> = {
       conversationId,
-      messages: [{
-        id: userMessage.id,
-        role: 'user',
-        content: userMessage.content ?? '',
-        timestamp: userMessage.timestamp,
-      }],
-      data: { userId, tenantId, channel },
+      messages: [userMessage],
+      data: {
+        userId,
+        channel,
+        ...(tenantId !== undefined && { tenantId }),
+      },
     };
 
     // Execute graph
@@ -115,38 +119,60 @@ export async function handleMessage(
       throw new Error('Graph execution produced no response');
     }
 
+    // Ensure we have content
+    const responseContent = lastResponse.content ?? '';
+
     // Save assistant message to memory
     const assistantMessage = createAssistantMessage({
       conversationId,
-      content: lastResponse.content,
+      content: responseContent,
       channel,
     });
     await saveMessage(assistantMessage, memory);
 
     return {
       conversationId,
-      response: lastResponse.content,
+      response: responseContent,
     };
   }
 
   // Continue with simple mode for non-graph agents
   // Build conversation context
-  const contextMessages = await buildConversationContext(conversationId, memory, {
-    maxTokens: agent.config.memory?.contextWindow?.maxTokens,
-    strategy: agent.config.memory?.contextWindow?.strategy,
-  });
+  const contextWindowOptions: Parameters<typeof buildConversationContext>[2] = {};
+  const maxTokens = agent.config.contextWindow ?? agent.config.memory?.contextWindow?.maxTokens;
+  const strategy = agent.config.memory?.contextWindow?.strategy;
+  if (maxTokens !== undefined) {
+    contextWindowOptions.maxTokens = maxTokens;
+  }
+  if (strategy !== undefined) {
+    contextWindowOptions.strategy = strategy;
+  }
+  const contextMessages = await buildConversationContext(
+    conversationId,
+    memory,
+    Object.keys(contextWindowOptions).length > 0 ? contextWindowOptions : undefined
+  );
 
   // Initialize tool system
   const toolRegistry = createToolRegistry(agent.config.tools);
   const toolExecutor = createToolExecutor(toolRegistry);
 
   // Generate response
-  const result = await generateResponse({
+  const generateOptions: Parameters<typeof generateResponse>[0] = {
     model: agent.config.model,
     systemPrompt: agent.config.systemPrompt,
     messages: contextMessages,
-    tools: agent.config.tools,
-  });
+  };
+  if (agent.config.tools !== undefined) {
+    generateOptions.tools = agent.config.tools;
+  }
+  if (agent.config.maxTokens !== undefined) {
+    generateOptions.maxTokens = agent.config.maxTokens;
+  }
+  if (agent.config.temperature !== undefined) {
+    generateOptions.temperature = agent.config.temperature;
+  }
+  const result = await generateResponse(generateOptions);
 
   // Handle tool calls if present
   if (result.toolCalls && result.toolCalls.length > 0) {
@@ -154,12 +180,15 @@ export async function handleMessage(
 
     for (const toolCall of result.toolCalls) {
       // Execute tool
-      const toolContext = buildToolContext({
+      const toolContextOptions: Parameters<typeof buildToolContext>[0] = {
         conversationId,
         userId,
-        tenantId,
         channel,
-      });
+      };
+      if (tenantId !== undefined) {
+        toolContextOptions.tenantId = tenantId;
+      }
+      const toolContext = buildToolContext(toolContextOptions);
 
       const toolResult = await toolExecutor.execute(
         toolCall.name,
@@ -183,13 +212,33 @@ export async function handleMessage(
     await saveMessages(toolMessages, memory);
 
     // Re-generate response with tool results
-    const updatedContext = await buildConversationContext(conversationId, memory);
-    const finalResult = await generateResponse({
+    const updatedContextOptions: Parameters<typeof buildConversationContext>[2] = {};
+    if (maxTokens !== undefined) {
+      updatedContextOptions.maxTokens = maxTokens;
+    }
+    if (strategy !== undefined) {
+      updatedContextOptions.strategy = strategy;
+    }
+    const updatedContext = await buildConversationContext(
+      conversationId,
+      memory,
+      Object.keys(updatedContextOptions).length > 0 ? updatedContextOptions : undefined
+    );
+    const updatedGenerateOptions: Parameters<typeof generateResponse>[0] = {
       model: agent.config.model,
       systemPrompt: agent.config.systemPrompt,
       messages: updatedContext,
-      tools: agent.config.tools,
-    });
+    };
+    if (agent.config.tools !== undefined) {
+      updatedGenerateOptions.tools = agent.config.tools;
+    }
+    if (agent.config.maxTokens !== undefined) {
+      updatedGenerateOptions.maxTokens = agent.config.maxTokens;
+    }
+    if (agent.config.temperature !== undefined) {
+      updatedGenerateOptions.temperature = agent.config.temperature;
+    }
+    const finalResult = await generateResponse(updatedGenerateOptions);
 
     // Create and save assistant message
     const assistantMessage = createAssistantMessage({
@@ -214,10 +263,13 @@ export async function handleMessage(
   });
   await saveMessage(assistantMessage, memory);
 
-  return {
+  const returnResult: HandleMessageResult = {
     conversationId,
     response: result.text,
     messages: result.messages,
-    toolCalls: result.toolCalls,
   };
+  if (result.toolCalls !== undefined) {
+    returnResult.toolCalls = result.toolCalls;
+  }
+  return returnResult;
 }

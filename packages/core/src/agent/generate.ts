@@ -89,18 +89,27 @@ export async function generateResponse(options: GenerateOptions): Promise<Genera
   });
 
   // Convert tools to AI SDK v6 format
-  const aiTools = tools?.reduce(
-    (acc, t) => {
-      acc[t.name] = tool({
-        description: t.description,
-        inputSchema: t.parameters, // Zod schema
-        // Note: execute function is handled separately in the agent loop
-        // generateText/streamText only needs the schema for LLM calls
-      });
-      return acc;
-    },
-    {} as Record<string, ReturnType<typeof tool<unknown, never>>>
-  );
+  // Note: The Vercel AI SDK's ToolSet type expects Tool<never|any, never|any> but our generic
+  // Tool<unknown> creates Tool<unknown, never> which is incompatible with exactOptionalPropertyTypes.
+  // This is a known type system limitation at the external library boundary.
+  type AIToolSet = NonNullable<Parameters<typeof generateText>[0]['tools']>;
+  const aiTools: AIToolSet | undefined = tools?.length
+    ? tools.reduce(
+        (acc, t) => {
+          const aiTool = tool({
+            description: t.description,
+            inputSchema: t.parameters, // Zod schema
+            // Note: execute function is handled separately in the agent loop
+            // generateText/streamText only needs the schema for LLM calls
+          });
+          // @ts-expect-error - Tool<unknown, never> is runtime-compatible with ToolSet but TypeScript
+          // can't verify this with exactOptionalPropertyTypes due to schema generic variance
+          acc[t.name] = aiTool;
+          return acc;
+        },
+        {} as AIToolSet
+      )
+    : undefined;
 
   try {
     const result = await generateText({
@@ -125,19 +134,25 @@ export async function generateResponse(options: GenerateOptions): Promise<Genera
       content: msg.content,
     }));
 
-    return {
+    // Build result object, conditionally adding optional properties
+    const generateResult: GenerateResult = {
       text: result.text,
       messages,
-      toolCalls,
-      usage: result.usage
-        ? {
-            promptTokens: result.usage.inputTokens ?? 0,
-            completionTokens: result.usage.outputTokens ?? 0,
-            totalTokens: result.usage.totalTokens ?? 0,
-          }
-        : undefined,
-      finishReason: result.finishReason,
     };
+    if (toolCalls !== undefined && toolCalls.length > 0) {
+      generateResult.toolCalls = toolCalls;
+    }
+    if (result.usage) {
+      generateResult.usage = {
+        promptTokens: result.usage.inputTokens ?? 0,
+        completionTokens: result.usage.outputTokens ?? 0,
+        totalTokens: result.usage.totalTokens ?? 0,
+      };
+    }
+    if (result.finishReason !== undefined) {
+      generateResult.finishReason = result.finishReason;
+    }
+    return generateResult;
   } catch (error) {
     throw new Error(
       `Failed to generate response: ${error instanceof Error ? error.message : String(error)}`
@@ -197,18 +212,27 @@ export async function* generateStreamingResponse(
   });
 
   // Convert tools to AI SDK v6 format
-  const aiTools = tools?.reduce(
-    (acc, t) => {
-      acc[t.name] = tool({
-        description: t.description,
-        inputSchema: t.parameters, // Zod schema
-        // Note: execute function is handled separately in the agent loop
-        // generateText/streamText only needs the schema for LLM calls
-      });
-      return acc;
-    },
-    {} as Record<string, ReturnType<typeof tool<unknown, never>>>
-  );
+  // Note: The Vercel AI SDK's ToolSet type expects Tool<never|any, never|any> but our generic
+  // Tool<unknown> creates Tool<unknown, never> which is incompatible with exactOptionalPropertyTypes.
+  // This is a known type system limitation at the external library boundary.
+  type AIToolSet = NonNullable<Parameters<typeof generateText>[0]['tools']>;
+  const aiTools: AIToolSet | undefined = tools?.length
+    ? tools.reduce(
+        (acc, t) => {
+          const aiTool = tool({
+            description: t.description,
+            inputSchema: t.parameters, // Zod schema
+            // Note: execute function is handled separately in the agent loop
+            // generateText/streamText only needs the schema for LLM calls
+          });
+          // @ts-expect-error - Tool<unknown, never> is runtime-compatible with ToolSet but TypeScript
+          // can't verify this with exactOptionalPropertyTypes due to schema generic variance
+          acc[t.name] = aiTool;
+          return acc;
+        },
+        {} as AIToolSet
+      )
+    : undefined;
 
   try {
     const result = await streamText({

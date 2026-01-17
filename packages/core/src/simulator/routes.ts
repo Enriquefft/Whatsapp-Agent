@@ -55,12 +55,15 @@ export function createSimulatorRoutes(agent: Agent, sharedMemory?: MemoryProvide
         memory = await createMemoryProvider(agent.config.memory);
       }
 
-      const result = await handleMessage(agent, {
+      const handleOptions: Parameters<typeof handleMessage>[1] = {
         userId,
         text: body.text,
-        conversationId: body.conversationId,
         memory,
-      });
+      };
+      if (body.conversationId !== undefined) {
+        handleOptions.conversationId = body.conversationId;
+      }
+      const result = await handleMessage(agent, handleOptions);
 
       return c.json<SendMessageResponse>({
         conversationId: result.conversationId,

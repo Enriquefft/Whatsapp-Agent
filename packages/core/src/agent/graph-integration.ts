@@ -31,7 +31,7 @@ import type { MemoryProvider } from '../memory/interface.js';
 /**
  * Orchestration mode configuration
  */
-export interface OrchestrationConfig<S = ConversationState> {
+export interface OrchestrationConfig<S extends ConversationState = ConversationState> {
   /** Orchestration type: 'simple' (default) or 'graph' */
   type: 'simple' | 'graph';
   /** Graph definition (required for graph mode) */
@@ -51,7 +51,7 @@ export interface OrchestrationConfig<S = ConversationState> {
 /**
  * Extended agent configuration with orchestration support
  */
-export interface GraphAgentConfig<S = ConversationState> extends AgentConfig {
+export interface GraphAgentConfig<S extends ConversationState = ConversationState> extends AgentConfig {
   /** Orchestration configuration */
   orchestration?: OrchestrationConfig<S>;
 }
@@ -59,7 +59,7 @@ export interface GraphAgentConfig<S = ConversationState> extends AgentConfig {
 /**
  * Graph execution interface
  */
-export interface GraphExecutionInterface<S = ConversationState> {
+export interface GraphExecutionInterface<S extends ConversationState = ConversationState> {
   /** Execute the graph from the beginning */
   execute: (conversationId: string, initialState?: Partial<S>) => Promise<ExecutionResult<S>>;
   /** Resume a conversation from its last checkpoint */
@@ -75,7 +75,7 @@ export interface GraphExecutionInterface<S = ConversationState> {
 /**
  * Extended agent interface with graph support
  */
-export interface GraphAgent<S = ConversationState> extends Agent {
+export interface GraphAgent<S extends ConversationState = ConversationState> extends Agent {
   /** Narrowed config with orchestration */
   config: GraphAgentConfig<S>;
   /** Graph execution interface (only present in graph mode) */
@@ -91,14 +91,14 @@ export interface GraphAgent<S = ConversationState> extends Agent {
 /**
  * Check if config specifies graph mode
  */
-export function isGraphMode<S>(config: GraphAgentConfig<S>): boolean {
+export function isGraphMode<S extends ConversationState>(config: GraphAgentConfig<S>): boolean {
   return config.orchestration?.type === 'graph';
 }
 
 /**
  * Get graph definition from config
  */
-export function getGraphConfig<S>(
+export function getGraphConfig<S extends ConversationState>(
   config: GraphAgentConfig<S>
 ): GraphDefinition<S> | null {
   if (!isGraphMode(config)) {
@@ -110,7 +110,7 @@ export function getGraphConfig<S>(
 /**
  * Get checkpointer configuration from config
  */
-export function getCheckpointerConfig<S>(
+export function getCheckpointerConfig<S extends ConversationState>(
   config: GraphAgentConfig<S>
 ): CheckpointerConfig {
   const orchestration = config.orchestration;
@@ -130,7 +130,7 @@ export function getCheckpointerConfig<S>(
 /**
  * Get or create checkpointer from config
  */
-export function getOrCreateCheckpointer<S>(
+export function getOrCreateCheckpointer<S extends ConversationState>(
   config: GraphAgentConfig<S>
 ): Checkpointer<S> {
   const orchestration = config.orchestration;
@@ -177,7 +177,7 @@ export function getOrCreateCheckpointer<S>(
 /**
  * Get state reducer from config
  */
-export function getStateReducer<S extends Record<string, unknown>>(
+export function getStateReducer<S extends ConversationState>(
   config: GraphAgentConfig<S>
 ): ((current: S, update: Partial<S>) => S) | undefined {
   const reducerConfig = config.orchestration?.stateReducer;
@@ -314,7 +314,6 @@ export function withGraphOrchestration<S extends ConversationState = Conversatio
     id: agent.id,
     config: agent.config,
     simulator: agent.simulator,
-    handlers: agent.handlers,
     isGraphMode: isGraph,
   };
 
@@ -332,7 +331,7 @@ export function withGraphOrchestration<S extends ConversationState = Conversatio
 /**
  * Create a graph-enabled agent configuration
  */
-export function createGraphConfig<S = ConversationState>(
+export function createGraphConfig<S extends ConversationState = ConversationState>(
   baseConfig: AgentConfig,
   graphConfig: {
     graph: GraphDefinition<S>;
@@ -378,7 +377,7 @@ export function createSimpleOrchestrationConfig(): OrchestrationConfig {
 /**
  * Check if an agent has graph capabilities
  */
-export function hasGraphCapabilities<S = ConversationState>(
+export function hasGraphCapabilities<S extends ConversationState = ConversationState>(
   agent: Agent | GraphAgent<S>
 ): agent is GraphAgent<S> {
   return 'isGraphMode' in agent && (agent as GraphAgent<S>).isGraphMode === true;
@@ -387,7 +386,7 @@ export function hasGraphCapabilities<S = ConversationState>(
 /**
  * Assert that an agent has graph capabilities
  */
-export function assertGraphCapabilities<S = ConversationState>(
+export function assertGraphCapabilities<S extends ConversationState = ConversationState>(
   agent: Agent | GraphAgent<S>
 ): asserts agent is GraphAgent<S> {
   if (!hasGraphCapabilities(agent)) {
@@ -419,7 +418,7 @@ export type GraphEventType =
 /**
  * Graph execution event
  */
-export interface GraphEvent<S = ConversationState> {
+export interface GraphEvent<S extends ConversationState = ConversationState> {
   type: GraphEventType;
   conversationId: string;
   nodeId?: string;
@@ -432,7 +431,7 @@ export interface GraphEvent<S = ConversationState> {
 /**
  * Graph event handler
  */
-export type GraphEventHandler<S = ConversationState> = (event: GraphEvent<S>) => void | Promise<void>;
+export type GraphEventHandler<S extends ConversationState = ConversationState> = (event: GraphEvent<S>) => void | Promise<void>;
 
 /**
  * Create an event-emitting graph execution interface

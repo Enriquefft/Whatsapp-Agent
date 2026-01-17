@@ -35,7 +35,9 @@ export class WebSocketHandler {
     options: { userId?: string; tenantId?: string } = {}
   ) {
     this.userId = options.userId || "web-user";
-    this.tenantId = options.tenantId;
+    if (options.tenantId !== undefined) {
+      this.tenantId = options.tenantId;
+    }
   }
 
   /**
@@ -95,11 +97,9 @@ export class WebSocketHandler {
       let conversationId = message.conversationId;
 
       // Process message with streaming
-      const result = await handleMessage(this.agent, {
+      const handleOptions: Parameters<typeof handleMessage>[1] = {
         text: message.text,
-        conversationId,
         userId: this.userId,
-        tenantId: this.tenantId,
         onChunk: (chunk: string) => {
           accumulatedResponse += chunk;
           send({ type: "stream_chunk", content: chunk });
@@ -107,10 +107,17 @@ export class WebSocketHandler {
         onToolCall: (toolName: string, args: Record<string, unknown>) => {
           send({ type: "tool_call", toolName, args });
         },
-        onToolResult: (toolName: string, result: unknown) => {
-          send({ type: "tool_result", toolName, result });
+        onToolResult: (toolName: string, toolResult: unknown) => {
+          send({ type: "tool_result", toolName, result: toolResult });
         },
-      });
+      };
+      if (conversationId !== undefined) {
+        handleOptions.conversationId = conversationId;
+      }
+      if (this.tenantId !== undefined) {
+        handleOptions.tenantId = this.tenantId;
+      }
+      const result = await handleMessage(this.agent, handleOptions);
 
       conversationId = result.conversationId;
 
@@ -139,7 +146,6 @@ export class WebSocketHandler {
     // The memory provider will handle cleanup if needed
     send({
       type: "stream_end",
-      conversationId: undefined,
       content: "Conversation reset",
     });
   }

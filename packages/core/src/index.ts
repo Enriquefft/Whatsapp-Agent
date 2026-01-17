@@ -161,7 +161,7 @@ export type {
 // Integration
 export {
   createKapsoIntegration,
-  KapsoSetup,
+  FrameworkHandlers,
 } from "./kapso/index.js";
 
 export type {

@@ -126,12 +126,12 @@ export async function handleProductionMessage(
     conversation = createConversation({
       id: conversationId,
       userId,
-      tenantId,
       channel,
       metadata: {
         phoneNumberId: message.phoneNumberId,
         contactName: message.contact.name,
       },
+      ...(tenantId !== undefined && { tenantId }),
     });
     await memory.saveConversation(conversation);
   }
@@ -171,21 +171,16 @@ export async function handleProductionMessage(
   if (hasGraphCapabilities(agent)) {
     const graphAgent = agent as GraphAgent<ConversationState>;
 
-    // Build initial state from user message
+    // Build initial state from user message - use the full userMessage since it's already properly formed
     const initialState: Partial<ConversationState> = {
       conversationId,
-      messages: [{
-        id: userMessage.id,
-        role: 'user',
-        content: userMessage.content ?? '',
-        timestamp: userMessage.timestamp,
-      }],
+      messages: [userMessage],
       data: {
         userId,
-        tenantId,
         channel,
         phoneNumberId: message.phoneNumberId,
         contactName: message.contact.name,
+        ...(tenantId !== undefined && { tenantId }),
       },
     };
 
@@ -200,10 +195,13 @@ export async function handleProductionMessage(
       throw new Error('Graph execution produced no response');
     }
 
+    // Ensure we have content
+    const responseContent = lastResponse.content ?? '';
+
     // Save assistant response
     const assistantMessage = createAssistantMessage({
       conversationId,
-      content: lastResponse.content,
+      content: responseContent,
       metadata: {
         graphExecutionDuration: graphResult.duration,
         executionPath: graphResult.executionPath,
@@ -214,7 +212,7 @@ export async function handleProductionMessage(
     // Send response via WhatsApp
     const sendResult = await apiClient.sendText(
       userId,
-      lastResponse.content,
+      responseContent,
       {
         context: message.id, // Reply to the user's message
       }
@@ -229,7 +227,7 @@ export async function handleProductionMessage(
 
     return {
       conversationId,
-      response: lastResponse.content,
+      response: responseContent,
       messageId: firstMessage.id,
       durationMs,
     };
@@ -237,13 +235,19 @@ export async function handleProductionMessage(
 
   // Continue with simple mode for non-graph agents
   // Build conversation context
+  const contextWindowOptions: Parameters<typeof buildConversationContext>[2] = {};
+  const maxTokens = agent.config.contextWindow ?? agent.config.memory?.contextWindow?.maxTokens;
+  const strategy = agent.config.memory?.contextWindow?.strategy;
+  if (maxTokens !== undefined) {
+    contextWindowOptions.maxTokens = maxTokens;
+  }
+  if (strategy !== undefined) {
+    contextWindowOptions.strategy = strategy;
+  }
   const contextMessages = await buildConversationContext(
     conversationId,
     memory,
-    {
-      maxTokens: agent.config.contextWindow ?? agent.config.memory?.contextWindow?.maxTokens,
-      strategy: agent.config.memory?.contextWindow?.strategy,
-    }
+    Object.keys(contextWindowOptions).length > 0 ? contextWindowOptions : undefined
   );
 
   // Initialize tools
@@ -251,23 +255,33 @@ export async function handleProductionMessage(
   const toolExecutor = createToolExecutor(toolRegistry);
 
   // Generate response
-  let result = await generateResponse({
+  const generateOptions: Parameters<typeof generateResponse>[0] = {
     model: agent.config.model,
     systemPrompt: agent.config.systemPrompt,
     messages: contextMessages,
-    tools: agent.config.tools,
-    maxTokens: agent.config.maxTokens,
-    temperature: agent.config.temperature,
-  });
+  };
+  if (agent.config.tools !== undefined) {
+    generateOptions.tools = agent.config.tools;
+  }
+  if (agent.config.maxTokens !== undefined) {
+    generateOptions.maxTokens = agent.config.maxTokens;
+  }
+  if (agent.config.temperature !== undefined) {
+    generateOptions.temperature = agent.config.temperature;
+  }
+  let result = await generateResponse(generateOptions);
 
   // Handle tool calls (if any)
   if (result.toolCalls && result.toolCalls.length > 0) {
-    const toolContext = buildToolContext({
+    const toolContextOptions: Parameters<typeof buildToolContext>[0] = {
       conversationId,
       userId,
-      tenantId,
       channel: "text",
-    });
+    };
+    if (tenantId !== undefined) {
+      toolContextOptions.tenantId = tenantId;
+    }
+    const toolContext = buildToolContext(toolContextOptions);
 
     // Execute all tool calls
     for (const toolCall of result.toolCalls) {
@@ -289,23 +303,34 @@ export async function handleProductionMessage(
     }
 
     // Regenerate response with tool results
+    const updatedContextOptions: Parameters<typeof buildConversationContext>[2] = {};
+    if (maxTokens !== undefined) {
+      updatedContextOptions.maxTokens = maxTokens;
+    }
+    if (strategy !== undefined) {
+      updatedContextOptions.strategy = strategy;
+    }
     const updatedContext = await buildConversationContext(
       conversationId,
       memory,
-      {
-        maxTokens: agent.config.contextWindow ?? agent.config.memory?.contextWindow?.maxTokens,
-        strategy: agent.config.memory?.contextWindow?.strategy,
-      }
+      Object.keys(updatedContextOptions).length > 0 ? updatedContextOptions : undefined
     );
 
-    result = await generateResponse({
+    const updatedGenerateOptions: Parameters<typeof generateResponse>[0] = {
       model: agent.config.model,
       systemPrompt: agent.config.systemPrompt,
       messages: updatedContext,
-      tools: agent.config.tools,
-      maxTokens: agent.config.maxTokens,
-      temperature: agent.config.temperature,
-    });
+    };
+    if (agent.config.tools !== undefined) {
+      updatedGenerateOptions.tools = agent.config.tools;
+    }
+    if (agent.config.maxTokens !== undefined) {
+      updatedGenerateOptions.maxTokens = agent.config.maxTokens;
+    }
+    if (agent.config.temperature !== undefined) {
+      updatedGenerateOptions.temperature = agent.config.temperature;
+    }
+    result = await generateResponse(updatedGenerateOptions);
   }
 
   // Save assistant response

@@ -83,29 +83,6 @@ export function createWhatsAppAgent<S extends ConversationState = ConversationSt
         });
       },
     },
-
-    // Framework handlers (for production)
-    handlers: {
-      web() {
-        // Will be implemented in Phase 4 (US2)
-        return {
-          async fetch(_request: Request) {
-            throw new Error("Web handler not yet implemented - will be available in Phase 4 (US2)");
-          },
-        };
-      },
-      nextjs() {
-        // Will be implemented in Phase 4 (US2)
-        return {
-          async GET(_request: Request) {
-            throw new Error("Next.js handler not yet implemented - will be available in Phase 4 (US2)");
-          },
-          async POST(_request: Request) {
-            throw new Error("Next.js handler not yet implemented - will be available in Phase 4 (US2)");
-          },
-        };
-      },
-    },
   };
 
   // Check for graph mode and wrap if needed

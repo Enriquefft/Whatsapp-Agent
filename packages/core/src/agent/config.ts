@@ -54,8 +54,16 @@ export function applyDevModeDefaults(config: AgentConfig): AgentConfig {
 
   const defaults = getDevModeDefaults();
 
-  return {
+  // Build the result with optional memory
+  const result: AgentConfig = {
     ...config,
-    memory: config.memory || defaults.memory,
   };
+
+  // Apply memory default if not already configured
+  const memory = config.memory ?? defaults.memory;
+  if (memory !== undefined) {
+    result.memory = memory;
+  }
+
+  return result;
 }
