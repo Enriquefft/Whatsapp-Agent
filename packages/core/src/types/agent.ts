@@ -13,8 +13,8 @@ import type { Tool } from "./tool.js";
 // =============================================================================
 
 export const ChannelPromptsSchema = z.object({
-  text: z.string().optional(),
-  voice: z.string().optional(),
+	text: z.string().optional(),
+	voice: z.string().optional(),
 });
 
 export type ChannelPrompts = z.infer<typeof ChannelPromptsSchema>;
@@ -24,16 +24,16 @@ export type ChannelPrompts = z.infer<typeof ChannelPromptsSchema>;
 // =============================================================================
 
 export const KapsoConfigSchema = z.object({
-  apiKey: z.string().min(1),
-  baseUrl: z.string().url().optional(),
-  webhookSecret: z.string().optional(),
-  debug: z.boolean().optional(),
-  retryConfig: z
-    .object({
-      maxRetries: z.number().int().min(0).max(10).default(3),
-      backoffMs: z.number().int().min(100).max(30000).default(1000),
-    })
-    .optional(),
+	apiKey: z.string().min(1),
+	baseUrl: z.string().url().optional(),
+	debug: z.boolean().optional(),
+	retryConfig: z
+		.object({
+			backoffMs: z.number().int().min(100).max(30000).default(1000),
+			maxRetries: z.number().int().min(0).max(10).default(3),
+		})
+		.optional(),
+	webhookSecret: z.string().optional(),
 });
 
 export type KapsoConfig = z.infer<typeof KapsoConfigSchema>;
@@ -43,20 +43,24 @@ export type KapsoConfig = z.infer<typeof KapsoConfigSchema>;
 // =============================================================================
 
 export const MemoryConfigSchema = z.object({
-  provider: z.enum(["memory", "redis", "postgres", "upstash", "drizzle"]).default("memory"),
-  config: z.record(z.string(), z.unknown()).optional(),
-  contextWindow: z
-    .object({
-      maxTokens: z.number().int().positive().default(8000),
-      strategy: z.enum(["truncate", "summarize", "sliding"]).default("truncate"),
-    })
-    .optional(),
-  retention: z
-    .object({
-      conversations: z.string().default("90d"),
-      checkpoints: z.string().default("7d"),
-    })
-    .optional(),
+	config: z.record(z.string(), z.unknown()).optional(),
+	contextWindow: z
+		.object({
+			maxTokens: z.number().int().positive().default(8000),
+			strategy: z
+				.enum(["truncate", "summarize", "sliding"])
+				.default("truncate"),
+		})
+		.optional(),
+	provider: z
+		.enum(["memory", "redis", "postgres", "upstash", "drizzle"])
+		.default("memory"),
+	retention: z
+		.object({
+			checkpoints: z.string().default("7d"),
+			conversations: z.string().default("90d"),
+		})
+		.optional(),
 });
 
 export type MemoryConfig = z.infer<typeof MemoryConfigSchema>;
@@ -66,55 +70,55 @@ export type MemoryConfig = z.infer<typeof MemoryConfigSchema>;
 // =============================================================================
 
 export interface AgentConfig {
-  /**
-   * Language model to use (from Vercel AI SDK)
-   */
-  model: LanguageModel;
+	/**
+	 * Language model to use (from Vercel AI SDK)
+	 */
+	model: LanguageModel;
 
-  /**
-   * System prompt for the agent
-   */
-  systemPrompt: string;
+	/**
+	 * System prompt for the agent
+	 */
+	systemPrompt: string;
 
-  /**
-   * Channel-specific prompt additions
-   */
-  channelPrompts?: ChannelPrompts;
+	/**
+	 * Channel-specific prompt additions
+	 */
+	channelPrompts?: ChannelPrompts;
 
-  /**
-   * Tools available to the agent
-   */
-  tools?: Tool[];
+	/**
+	 * Tools available to the agent
+	 */
+	tools?: Tool[];
 
-  /**
-   * Maximum tokens for response generation
-   */
-  maxTokens?: number;
+	/**
+	 * Maximum tokens for response generation
+	 */
+	maxTokens?: number;
 
-  /**
-   * Temperature for response generation (0-1)
-   */
-  temperature?: number;
+	/**
+	 * Temperature for response generation (0-1)
+	 */
+	temperature?: number;
 
-  /**
-   * Context window size (number of tokens)
-   */
-  contextWindow?: number;
+	/**
+	 * Context window size (number of tokens)
+	 */
+	contextWindow?: number;
 
-  /**
-   * Kapso configuration (for production WhatsApp)
-   */
-  kapso?: KapsoConfig;
+	/**
+	 * Kapso configuration (for production WhatsApp)
+	 */
+	kapso?: KapsoConfig;
 
-  /**
-   * Memory configuration
-   */
-  memory?: MemoryConfig;
+	/**
+	 * Memory configuration
+	 */
+	memory?: MemoryConfig;
 
-  /**
-   * Optional metadata
-   */
-  metadata?: Record<string, unknown>;
+	/**
+	 * Optional metadata
+	 */
+	metadata?: import("./metadata").AgentMetadata;
 }
 
 // =============================================================================
@@ -122,19 +126,10 @@ export interface AgentConfig {
 // =============================================================================
 
 export interface Agent {
-  readonly id: string;
-  readonly config: AgentConfig;
-  readonly simulator: {
-    startCLI: () => Promise<void>;
-    webUI: () => Response;
-  };
-  readonly handlers: {
-    web: () => {
-      fetch: (request: Request) => Promise<Response>;
-    };
-    nextjs: () => {
-      GET: (request: Request) => Promise<Response>;
-      POST: (request: Request) => Promise<Response>;
-    };
-  };
+	readonly id: string;
+	readonly config: AgentConfig;
+	readonly simulator: {
+		startCLI: () => Promise<void>;
+		webUI: () => Response;
+	};
 }

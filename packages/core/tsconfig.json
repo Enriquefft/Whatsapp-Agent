@@ -1,16 +1,14 @@
 {
-  "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "composite": true,
-    "paths": {
-      "whatsagent": ["./src/index.ts"],
-      "whatsagent/*": ["./src/*"]
-    },
-    "exactOptionalPropertyTypes": false,
-    "noPropertyAccessFromIndexSignature": false
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "tests"]
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"composite": true,
+		"outDir": "./dist",
+		"paths": {
+			"whatsagent": ["./src/index.ts"],
+			"whatsagent/*": ["./src/*"]
+		},
+		"rootDir": "./src"
+	},
+	"include": ["src/**/*"],
+	"exclude": ["node_modules", "dist", "tests"]
 }
