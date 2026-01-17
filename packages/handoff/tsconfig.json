@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true
+  },
+  "include": [],
+  "exclude": ["node_modules", "dist", "tests"],
+  "references": [
+    { "path": "./zendesk" },
+    { "path": "./intercom" },
+    { "path": "./freshdesk" }
+  ]
+}
