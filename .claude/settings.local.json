@@ -35,7 +35,8 @@
       "Bash(bun run build:*)",
       "Bash(bun run typecheck:examples:*)",
       "Bash(done)",
-      "Bash(bun run test:*)"
+      "Bash(bun run test:*)",
+      "Bash(bun -e:*)"
     ],
     "deny": [],
     "ask": []

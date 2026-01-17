@@ -746,6 +746,243 @@ With multiple developers:
 
 ---
 
+## Phase 14: Parameter Provenance System (Anti-Hallucination)
+
+**Purpose**: Prevent LLM parameter hallucination by tracking parameter origins and enforcing user confirmation for sensitive parameters
+
+**Status**: ✅ **100% COMPLETE** (2026-01-17)
+
+**Problem Solved**: When users send ambiguous messages like "hi" or "check my order", the LLM would call tools like `lookup_order` with made-up values like "ORD-123" instead of asking the user for the actual order ID.
+
+### Implementation ⚠️
+
+#### Core Provenance API
+
+- [x] T283 [P] Create provenance metadata types in packages/core/src/tools/provenance.ts (user_required, extractable, inferrable) - **COMPLETED**
+- [x] T284 [P] Implement `requireUserInput()` helper for marking parameters that must come from user - **COMPLETED**
+- [x] T285 [P] Implement `extractFromContext()` helper for parameters that can be extracted from conversation - **COMPLETED**
+- [x] T286 [P] Implement `allowInference()` helper for parameters the LLM can freely infer - **COMPLETED**
+
+#### Provenance Validator
+
+- [x] T287 Create ProvenanceValidator class in packages/core/src/tools/validation/provenance-validator.ts - **COMPLETED**
+- [x] T288 Implement regex-based extraction from conversation history with confidence scoring - **COMPLETED**
+- [x] T289 Add enterprise-grade confidence calculation (isolation, length, position factors) - **COMPLETED**
+- [x] T290 Create ParameterClarificationRequiredError for missing parameter handling - **COMPLETED**
+
+#### System Prompt Enhancement
+
+- [x] T291 Create `createSafeSystemPrompt()` in packages/core/src/prompts/templates.ts - **COMPLETED**
+- [x] T292 Implement anti-hallucination instructions injection into system prompts - **COMPLETED**
+- [x] T293 [P] Create `createGeneralToolPrompt()` for tools without provenance requirements - **COMPLETED**
+
+#### Tool Executor Integration
+
+- [x] T294 Integrate ProvenanceValidator into ToolExecutor in packages/core/src/tools/executor.ts - **COMPLETED**
+- [x] T295 Add conversationHistory option to ExecuteOptions - **COMPLETED**
+- [x] T296 Implement extracted parameter merging with proposed parameters - **COMPLETED**
+
+#### Type System Improvements
+
+- [x] T297 Create `isObjectSchema()` type guard in packages/core/src/types/tool.ts - **COMPLETED**
+- [x] T298 Create `getToolParameterShape()` helper to eliminate `as` type casting - **COMPLETED**
+- [x] T299 Update all consumers to use type-safe helpers instead of casting - **COMPLETED**
+
+#### Tests
+
+- [x] T300 [P] Unit tests for ProvenanceValidator in packages/core/tests/unit/provenance-validator.test.ts (16 tests) - **COMPLETED**
+- [x] T301 [P] Integration tests for parameter clarification flow in packages/core/tests/integration/parameter-clarification.test.ts (12 tests) - **COMPLETED**
+
+#### Examples
+
+- [x] T302 [P] Update examples/01-basic-local.ts with `requireUserInput()` usage - **COMPLETED**
+- [x] T303 [P] Update examples/06-production-hono.ts with booking parameter provenance - **COMPLETED**
+- [x] T304 [P] Update examples/07-production-nextjs.ts with search/order parameter provenance - **COMPLETED**
+
+**✅ Checkpoint**: Parameter provenance system fully operational - LLMs cannot hallucinate values for user-required parameters
+
+**Technical Notes**:
+- Uses Zod schema metadata (`_provenance`) attached via `Object.assign()`
+- Metadata may be on `schema._provenance`, `schema._zod.parent._provenance`, or `schema.inner._provenance` depending on `.describe()` usage
+- Confidence scoring: 0.90 base + 0.03 isolation boost + 0.02 length boost, capped at 0.95
+- Only regex-based extraction currently; LLM-assisted extraction marked as future enhancement
+- Zero `as` type casting used - only type guards per CLAUDE.md guidelines
+- Automatic conversational guidelines now injected to prevent over-eager tool mention (2026-01-17)
+
+---
+
+## Phase 15: Behavioral Customization System (Future)
+
+**Purpose**: Give users fine-grained control over agent conversational behavior while maintaining safe defaults
+
+**Status**: ⏳ **PLANNED** - Design phase
+
+**Problem**: The automatic conversational guidelines work well for most cases, but power users need customization options for specific use cases (sales bots, minimal UIs, proactive assistants, etc.)
+
+### Tier 1: Escape Hatch (P1 - Low Complexity, High Value)
+
+- [ ] T305 [P] Add `promptEnhancement: boolean` option to AgentConfig in packages/core/src/types/agent.ts
+- [ ] T306 Update `generateResponse()` to skip `createSafeSystemPrompt()` when `promptEnhancement: false`
+- [ ] T307 [P] Add `debug.logEnhancedPrompt: boolean` option to see final prompt sent to LLM
+- [ ] T308 [P] Create example: custom-behavior.ts showing manual prompt control
+
+### Tier 2: Behavior Presets (P2 - Medium Complexity, High Value)
+
+- [ ] T309 [P] Define BehaviorPreset type: "reactive" | "proactive" | "minimal" | "custom"
+- [ ] T310 [P] Create preset definitions in packages/core/src/prompts/presets.ts
+- [ ] T311 Implement preset selection in `createSafeSystemPrompt()`
+- [ ] T312 [P] Create tests for each preset behavior in packages/core/tests/unit/behavior-presets.test.ts
+
+**Preset Definitions**:
+```typescript
+// "reactive" (default) - Wait for user to express need
+// "proactive" - Suggest capabilities upfront
+// "minimal" - Bare responses, no conversational fluff
+// "custom" - Use behaviorConfig for fine-grained control
+```
+
+### Tier 3: Fine-Grained Behavior Config (P3 - Medium Complexity, Medium Value)
+
+- [ ] T313 [P] Define BehaviorConfig interface in packages/core/src/types/behavior.ts
+- [ ] T314 [P] Implement greeting style options: "warm" | "professional" | "minimal"
+- [ ] T315 [P] Implement toolMentioning options: "proactive" | "on-request" | "never"
+- [ ] T316 [P] Implement assumption level options: "none" | "low" | "high"
+- [ ] T317 [P] Implement verbosity options: "verbose" | "concise" | "minimal"
+- [ ] T318 Create behavior config to prompt transformer in packages/core/src/prompts/behavior-transformer.ts
+- [ ] T319 [P] Create tests for behavior config combinations
+
+**Example API**:
+```typescript
+const agent = createWhatsAppAgent({
+  behaviorConfig: {
+    greetings: "warm",
+    toolMentioning: "on-request",
+    assumptions: "none",
+    verbosity: "concise",
+  },
+});
+```
+
+### Tier 4: Per-Tool Visibility (P3 - Medium Complexity, Medium Value)
+
+- [ ] T320 [P] Add `visibility` option to ToolDefinition: "proactive" | "on-request" | "hidden"
+- [ ] T321 Update `createSafeSystemPrompt()` to respect tool visibility settings
+- [ ] T322 [P] Add `proactiveDescription` optional field for tools with "proactive" visibility
+- [ ] T323 [P] Create tests for tool visibility in packages/core/tests/unit/tool-visibility.test.ts
+
+**Example API**:
+```typescript
+const lookupOrder = defineTool({
+  name: "lookup_order",
+  visibility: "on-request",  // Don't mention until user asks
+  // visibility: "proactive",   // Can mention in greeting
+  // visibility: "hidden",      // Never mention, just use silently
+});
+```
+
+### Tier 5: Intent-Based Routing (P3 - High Complexity, High Value)
+
+- [ ] T324 [P] Define IntentPattern interface in packages/core/src/intent/types.ts
+- [ ] T325 [P] Create regex-based intent classifier in packages/core/src/intent/classifiers/regex.ts
+- [ ] T326 [P] Create embedding-based intent classifier in packages/core/src/intent/classifiers/embedding.ts (optional)
+- [ ] T327 Create IntentRouter class in packages/core/src/intent/router.ts
+- [ ] T328 Integrate intent routing into message handler (pre-LLM classification)
+- [ ] T329 [P] Add `skipTools` option to intent patterns for greeting/chitchat bypass
+- [ ] T330 [P] Create tests for intent routing in packages/core/tests/integration/intent-routing.test.ts
+
+**Example API**:
+```typescript
+const agent = createWhatsAppAgent({
+  intentRouter: {
+    patterns: [
+      { match: /^(hi|hello|hey)/i, intent: "greeting", skipTools: true },
+      { match: /order|track|shipping/i, intent: "order_inquiry" },
+      { match: /refund|return|cancel/i, intent: "support_request" },
+    ],
+    classifier: "regex",  // "regex" | "embedding" | "llm"
+  },
+});
+```
+
+### Tier 6: Prompt Layers (P4 - Medium Complexity, Medium Value)
+
+- [ ] T331 [P] Define PromptLayer interface in packages/core/src/prompts/layers/types.ts
+- [ ] T332 [P] Create baseLayer() - user's system prompt
+- [ ] T333 [P] Create conversationalLayer(options) - greeting behavior, assumptions
+- [ ] T334 [P] Create antiHallucinationLayer() - current provenance-based rules
+- [ ] T335 [P] Create customLayer(text) - arbitrary prompt injection
+- [ ] T336 Create layer composer in packages/core/src/prompts/layers/composer.ts
+- [ ] T337 [P] Create tests for prompt layer composition
+
+**Example API**:
+```typescript
+import { baseLayer, conversationalLayer, antiHallucinationLayer } from "whatsagent/prompts";
+
+const agent = createWhatsAppAgent({
+  promptLayers: [
+    baseLayer(),
+    conversationalLayer({ warmth: "high" }),
+    antiHallucinationLayer(),
+  ],
+});
+```
+
+### Tier 7: Conversation Phases (P5 - High Complexity, Medium Value)
+
+- [ ] T338 [P] Define ConversationPhase interface in packages/core/src/phases/types.ts
+- [ ] T339 [P] Create phase detector based on turn count and intent
+- [ ] T340 Create phase-aware prompt generator
+- [ ] T341 Integrate phase system into message handler
+- [ ] T342 [P] Create tests for phase transitions
+
+**Example API**:
+```typescript
+const agent = createWhatsAppAgent({
+  phases: {
+    greeting: { behavior: "warm", toolMentioning: "never", maxTurns: 2 },
+    discovery: { behavior: "inquisitive", toolMentioning: "suggestive" },
+    resolution: { behavior: "efficient", toolMentioning: "proactive" },
+  },
+});
+```
+
+### Tier 8: LLM-Assisted Extraction (P4 - High Complexity, High Value)
+
+- [ ] T343 Create LLM extraction adapter in packages/core/src/tools/validation/llm-extractor.ts
+- [ ] T344 [P] Define extraction prompt templates for parameter extraction
+- [ ] T345 Integrate LLM extraction as fallback when regex extraction fails
+- [ ] T346 Add confidence calibration for LLM-extracted values
+- [ ] T347 [P] Create tests comparing regex vs LLM extraction accuracy
+
+**Purpose**: When regex patterns can't extract a value (e.g., "I ordered yesterday" → needs date inference), use a fast LLM call to extract/transform the value with high confidence.
+
+---
+
+**Phase 15 Summary**:
+
+| Tier | Feature | Tasks | Complexity | Value | Priority |
+|------|---------|-------|------------|-------|----------|
+| 1 | Escape hatch (`promptEnhancement: false`) | 4 | Low | High | P1 |
+| 2 | Behavior presets | 4 | Medium | High | P2 |
+| 3 | Fine-grained behavior config | 7 | Medium | Medium | P3 |
+| 4 | Per-tool visibility | 4 | Medium | Medium | P3 |
+| 5 | Intent-based routing | 7 | High | High | P3 |
+| 6 | Prompt layers | 7 | Medium | Medium | P4 |
+| 7 | Conversation phases | 5 | High | Medium | P5 |
+| 8 | LLM-assisted extraction | 5 | High | High | P4 |
+
+**Total Phase 15 Tasks**: 43 tasks
+
+**Recommended Implementation Order**:
+1. Tier 1 (escape hatch) - Immediate value for power users
+2. Tier 2 (presets) - Easy wins for common use cases
+3. Tier 5 (intent routing) - High value, enables smart tool bypass
+4. Tiers 3-4 (config + visibility) - Incremental customization
+5. Tier 8 (LLM extraction) - Enterprise-grade accuracy
+6. Tiers 6-7 (layers + phases) - Advanced composition
+
+---
+
 ## Total Task Count
 
 - **Phase 1 (Setup)**: 10 tasks - ✅ **100% COMPLETE** (10/10)
@@ -761,15 +998,18 @@ With multiple developers:
 - **Phase 11 (Documentation)**: 14 tasks - ✅ **~29% COMPLETE** (4/14)
 - **Phase 12 (Polish)**: 25 tasks - ⏳ **0% COMPLETE** (0/25)
 - **Phase 13 (TypeScript Fixes)**: 7 tasks - ⏳ **0% COMPLETE** (0/7)
+- **Phase 14 (Parameter Provenance)**: 22 tasks - ✅ **100% COMPLETE** (22/22) ⭐
+- **Phase 15 (Behavioral Customization)**: 43 tasks - ⏳ **PLANNED** (0/43)
 
-**Grand Total**: 283 tasks
-**Overall Progress**: ✅ **~43% COMPLETE** (121/283 tasks)
+**Grand Total**: 348 tasks
+**Overall Progress**: ✅ **~41% COMPLETE** (143/348 tasks)
 
 **Key Milestones Achieved**:
 - ✅ Foundation Complete (30/30 tasks)
 - ✅ User Story 1 Complete (25/25 tasks) - Local development fully operational ⭐ (2026-01-17)
 - ✅ User Story 2 Complete (30/30 tasks) - Production deployment fully operational ⭐ (2026-01-17)
 - ✅ User Story 3 Complete (33/33 tasks) - Graph orchestration fully operational ⭐ (2026-01-16)
+- ✅ Parameter Provenance Complete (22/22 tasks) - Anti-hallucination system operational ⭐ (2026-01-17)
 
 ---
 

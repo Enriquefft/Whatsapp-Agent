@@ -4,7 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-WhatsAgent is a TypeScript monorepo for building production-grade AI agents on WhatsApp. It uses Turborepo for monorepo management with Bun as the primary runtime.
+WhatsAgent is a TypeScript monorepo for building enterprise-grade AI agents on WhatsApp. It uses Turborepo for monorepo management with Bun as the primary runtime.
+
+## Core Principles
+
+1. **Ollama-First Development** - Local dev works without API keys using Ollama
+2. **Kapso-Native** - Kapso is the exclusive WhatsApp provider (no direct Meta API)
+3. **Graph-Based Orchestration** - State machines with checkpointing for complex flows
+4. **Channel-Agnostic** - Same tools work across text and voice
+5. **Extensibility** - Pluggable providers for memory, vector stores, and frameworks
+6. **Typesafety** - We use ts strict, we should NEVER use 'Any' type and we should never use 'as' type casting ('as const' is correct & desired). Our types must be as refined & trimmed down as possible at every point.
+7. **Robust Fixes** - No temporary 'bandaid' fixes are allowed, only robust ones which fix the underlying issues & prevent future ones, any kind of rework or breaking changes is allowed.
+7. **enterprise-grade** - Every choice made must keep in mind that this is enterprise-grade software
 
 ## Commands
 
@@ -27,10 +38,6 @@ bun run format             # Format code
 
 # Type checking
 bun run typecheck
-
-# Run examples
-bun run example:cli        # CLI simulator with Ollama
-bun run example:web        # Web simulator at localhost:3000
 
 # Run a single test file
 bun test packages/core/tests/unit/kapso-window-tracker.test.ts
@@ -79,16 +86,22 @@ const flow = createFlow('name')
 
 **Tools**: Define with `defineTool()` using Zod schemas for parameters.
 
+**Parameter Provenance System**: Prevents LLMs from hallucinating tool parameters by requiring explicit user input. Use `requireUserInput()` to mark parameters that must come from the user:
+```typescript
+const lookupOrder = defineTool({
+  name: "lookup_order",
+  parameters: z.object({
+    orderId: requireUserInput(z.string(), {
+      clarificationPrompt: "What's your order ID?",
+      extractionPatterns: [/ORD-\d+/i],
+    }).describe("Order ID to look up"),
+  }),
+  execute: async ({ orderId }) => { /* ... */ },
+});
+```
+This automatically validates parameters, extracts from conversation history, and asks users for clarification when needed.
+
 **Kapso Integration**: Use `createKapsoIntegration()` for production WhatsApp connectivity.
-
-## Core Principles
-
-1. **Ollama-First Development** - Local dev works without API keys using Ollama
-2. **Kapso-Native** - Kapso is the exclusive WhatsApp provider (no direct Meta API)
-3. **Graph-Based Orchestration** - State machines with checkpointing for complex flows
-4. **Channel-Agnostic** - Same tools work across text and voice
-5. **Extensibility** - Pluggable providers for memory, vector stores, and frameworks
-6. **Typesafety** - We use ts strict, we should NEVER use 'Any' type and we should never use 'as' type casting ('as const' is correct & desired). Our types must be as refined & trimmed down as possible at every point.
 
 ## Testing
 
