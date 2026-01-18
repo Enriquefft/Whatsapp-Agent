@@ -16,31 +16,19 @@
  * Run: npx tsx examples/06-production-hono.ts
  */
 
+import { anthropic } from "@ai-sdk/anthropic";
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { z } from "zod";
 import {
-	createWhatsAppAgent,
 	createKapsoIntegration,
+	createWhatsAppAgent,
 	defineTool,
 	requireUserInput,
 } from "../packages/core/src/index.js";
-import { anthropic } from "@ai-sdk/anthropic";
-import { z } from "zod";
-import { Hono } from "hono";
-import { serve } from "@hono/node-server";
 
 // Define parameters schemas for type inference
 const bookAppointmentParams = z.object({
-	date: requireUserInput(z.string(), {
-		clarificationPrompt: "What date would you like to book? (YYYY-MM-DD format)",
-		extractionPatterns: [/\d{4}-\d{2}-\d{2}/],
-	}).describe("Date in YYYY-MM-DD format"),
-	time: requireUserInput(z.string(), {
-		clarificationPrompt: "What time would you prefer? (HH:MM format)",
-		extractionPatterns: [/\d{2}:\d{2}/],
-	}).describe("Time in HH:MM format"),
-	service: requireUserInput(z.string(), {
-		clarificationPrompt: "What service would you like? (General Consultation, Dental Checkup, Eye Examination, Physical Therapy, or Vaccination)",
-		extractionPatterns: [/(?:General Consultation|Dental Checkup|Eye Examination|Physical Therapy|Vaccination)/i],
-	}).describe("Type of service"),
 	customerName: requireUserInput(z.string(), {
 		clarificationPrompt: "What's your name?",
 		extractionPatterns: [],
@@ -49,53 +37,69 @@ const bookAppointmentParams = z.object({
 		clarificationPrompt: "What's your phone number?",
 		extractionPatterns: [/\d{10,}/],
 	}).describe("Customer phone number"),
+	date: requireUserInput(z.string(), {
+		clarificationPrompt:
+			"What date would you like to book? (YYYY-MM-DD format)",
+		extractionPatterns: [/\d{4}-\d{2}-\d{2}/],
+	}).describe("Date in YYYY-MM-DD format"),
+	service: requireUserInput(z.string(), {
+		clarificationPrompt:
+			"What service would you like? (General Consultation, Dental Checkup, Eye Examination, Physical Therapy, or Vaccination)",
+		extractionPatterns: [
+			/(?:General Consultation|Dental Checkup|Eye Examination|Physical Therapy|Vaccination)/i,
+		],
+	}).describe("Type of service"),
+	time: requireUserInput(z.string(), {
+		clarificationPrompt: "What time would you prefer? (HH:MM format)",
+		extractionPatterns: [/\d{2}:\d{2}/],
+	}).describe("Time in HH:MM format"),
 });
 
 const checkAvailabilityParams = z.object({
 	date: requireUserInput(z.string(), {
-		clarificationPrompt: "What date would you like to check? (YYYY-MM-DD format)",
+		clarificationPrompt:
+			"What date would you like to check? (YYYY-MM-DD format)",
 		extractionPatterns: [/\d{4}-\d{2}-\d{2}/],
 	}).describe("Date in YYYY-MM-DD format"),
 	service: requireUserInput(z.string(), {
-		clarificationPrompt: "What service would you like to check availability for?",
-		extractionPatterns: [/(?:General Consultation|Dental Checkup|Eye Examination|Physical Therapy|Vaccination)/i],
+		clarificationPrompt:
+			"What service would you like to check availability for?",
+		extractionPatterns: [
+			/(?:General Consultation|Dental Checkup|Eye Examination|Physical Therapy|Vaccination)/i,
+		],
 	}).describe("Type of service"),
 });
 
 // Define your agent tools
 const bookAppointment = defineTool({
-	name: "book_appointment",
 	description: "Book an appointment for a customer",
-	parameters: bookAppointmentParams,
-	execute: async (
-		params: z.infer<typeof bookAppointmentParams>,
-		_context,
-	) => {
+	execute: async (params: z.infer<typeof bookAppointmentParams>, _context) => {
 		// Integrate with your booking system here
 		console.log(`📅 Booking appointment for ${params.customerName}:`, {
 			date: params.date,
-			time: params.time,
 			service: params.service,
+			time: params.time,
 		});
 
 		const appointmentId = `APT-${Date.now().toString(36).toUpperCase()}`;
 		return {
-			confirmed: true,
 			appointmentId,
-			date: params.date,
-			time: params.time,
-			service: params.service,
+			confirmed: true,
 			customerName: params.customerName,
 			customerPhone: params.customerPhone,
+			date: params.date,
 			message: `Appointment confirmed! ID: ${appointmentId} for ${params.date} at ${params.time}`,
+			service: params.service,
+			time: params.time,
 		};
 	},
+	name: "book_appointment",
+	parameters: bookAppointmentParams,
 });
 
 const checkAvailability = defineTool({
-	name: "check_availability",
-	description: "Check available appointment slots for a specific date and service",
-	parameters: checkAvailabilityParams,
+	description:
+		"Check available appointment slots for a specific date and service",
 	execute: async (
 		params: z.infer<typeof checkAvailabilityParams>,
 		_context,
@@ -106,16 +110,18 @@ const checkAvailability = defineTool({
 		const availableSlots = slots.filter(() => Math.random() > 0.3);
 
 		return {
-			date: params.date,
-			service: params.service,
 			availableSlots:
 				availableSlots.length > 0 ? availableSlots : ["No slots available"],
+			date: params.date,
 			message:
 				availableSlots.length > 0
 					? `Available slots for ${params.service} on ${params.date}: ${availableSlots.join(", ")}`
 					: `No slots available for ${params.service} on ${params.date}. Please try another date.`,
+			service: params.service,
 		};
 	},
+	name: "check_availability",
+	parameters: checkAvailabilityParams,
 });
 
 // Validate environment variables
@@ -131,7 +137,9 @@ function validateEnv() {
 
 	if (missing.length > 0) {
 		console.error("❌ Missing required environment variables:");
-		missing.forEach((key) => console.error(`   - ${key}`));
+		for (const key of missing) {
+			console.error(`   - ${key}`);
+		}
 		console.error("\nPlease set these environment variables and try again.");
 		process.exit(1);
 	}
@@ -180,10 +188,10 @@ Always be polite, efficient, and helpful. When booking, always confirm the detai
 	// Create Kapso integration
 	const kapso = createKapsoIntegration(agent, {
 		accessToken,
-		phoneNumberId,
-		webhookSecret,
-		verifyToken,
 		debug: process.env["NODE_ENV"] !== "production",
+		phoneNumberId,
+		verifyToken,
+		webhookSecret,
 	});
 
 	// Create Hono app
@@ -192,9 +200,9 @@ Always be polite, efficient, and helpful. When booking, always confirm the detai
 	// Health check
 	app.get("/health", (c) => {
 		return c.json({
+			environment: process.env["NODE_ENV"] ?? "development",
 			status: "ok",
 			timestamp: new Date().toISOString(),
-			environment: process.env["NODE_ENV"] ?? "development",
 		});
 	});
 
@@ -222,8 +230,8 @@ Always be polite, efficient, and helpful. When booking, always confirm the detai
 			}
 
 			return c.json({
-				success: true,
 				messageId: firstMessage.id,
+				success: true,
 			});
 		} catch (error) {
 			console.error("Error sending message:", error);
@@ -232,7 +240,7 @@ Always be polite, efficient, and helpful. When booking, always confirm the detai
 	});
 
 	// Start server
-	const port = parseInt(process.env["PORT"] ?? "3000", 10);
+	const port = Number.parseInt(process.env["PORT"] ?? "3000", 10);
 
 	console.log(`
 🚀 WhatsAgent Production Server

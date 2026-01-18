@@ -21,11 +21,11 @@
 
 import { ollama } from "ollama-ai-provider-v2";
 import {
-  createWhatsAppAgent,
-  createGraphConfig,
-  createFlow,
-  startCLISimulator,
-  createAssistantMessage,
+	createAssistantMessage,
+	createFlow,
+	createGraphConfig,
+	createWhatsAppAgent,
+	startCLISimulator,
 } from "../packages/core/src/index.js";
 import type { ConversationState } from "../packages/core/src/types/state.js";
 
@@ -38,16 +38,16 @@ import type { ConversationState } from "../packages/core/src/types/state.js";
  * Note: With exactOptionalPropertyTypes, optional fields must include | undefined
  */
 interface SupportAgentState extends ConversationState {
-  data: {
-    /** User intent classification */
-    intent?: "question" | "greeting" | "complaint" | "other" | undefined;
-    /** Retrieved knowledge base documents */
-    retrievedDocs?: Array<{ content: string; score: number }> | undefined;
-    /** Whether the issue requires human handoff */
-    requiresHandoff?: boolean | undefined;
-    /** Conversation sentiment */
-    sentiment?: "positive" | "neutral" | "negative" | undefined;
-  };
+	data: {
+		/** User intent classification */
+		intent?: "question" | "greeting" | "complaint" | "other" | undefined;
+		/** Retrieved knowledge base documents */
+		retrievedDocs?: Array<{ content: string; score: number }> | undefined;
+		/** Whether the issue requires human handoff */
+		requiresHandoff?: boolean | undefined;
+		/** Conversation sentiment */
+		sentiment?: "positive" | "neutral" | "negative" | undefined;
+	};
 }
 
 // =============================================================================
@@ -62,100 +62,109 @@ interface SupportAgentState extends ConversationState {
  * - Response generation with context
  */
 const supportFlow = createFlow<SupportAgentState>("support-agent")
-  // Start at classification node
-  .start("classify")
+	// Start at classification node
+	.start("classify")
 
-  // Node 1: Classify user intent
-  .node("classify", async (state, context) => {
-    const lastMessage = state.messages[state.messages.length - 1];
-    const content = lastMessage?.content?.toLowerCase() ?? "";
+	// Node 1: Classify user intent
+	.node("classify", async (state, context) => {
+		const lastMessage = state.messages[state.messages.length - 1];
+		const content = lastMessage?.content?.toLowerCase() ?? "";
 
-    context.logger?.info?.("Classifying user intent...");
+		context.logger?.info?.("Classifying user intent...");
 
-    // Simple rule-based classification
-    let intent: SupportAgentState["data"]["intent"] = "other";
-    if (content.match(/\?|how|what|when|where|why|can you|could you/)) {
-      intent = "question";
-    } else if (content.match(/^(hi|hello|hey|good morning|good evening)/i)) {
-      intent = "greeting";
-    } else if (content.match(/problem|issue|complaint|frustrated|angry|terrible|awful/)) {
-      intent = "complaint";
-    }
+		// Simple rule-based classification
+		let intent: SupportAgentState["data"]["intent"] = "other";
+		if (content.match(/\?|how|what|when|where|why|can you|could you/)) {
+			intent = "question";
+		} else if (content.match(/^(hi|hello|hey|good morning|good evening)/i)) {
+			intent = "greeting";
+		} else if (
+			content.match(/problem|issue|complaint|frustrated|angry|terrible|awful/)
+		) {
+			intent = "complaint";
+		}
 
-    context.logger?.info?.(`Classified intent: ${intent}`);
+		context.logger?.info?.(`Classified intent: ${intent}`);
 
-    return {
-      data: { ...state.data, intent },
-    };
-  })
+		return {
+			data: { ...state.data, intent },
+		};
+	})
 
-  // Node 2: Retrieve knowledge for questions
-  .node("retrieve", async (state, context) => {
-    const lastMessage = state.messages[state.messages.length - 1];
-    context.logger?.info?.(`Searching knowledge base for: "${lastMessage?.content}"`);
+	// Node 2: Retrieve knowledge for questions
+	.node("retrieve", async (state, context) => {
+		const lastMessage = state.messages[state.messages.length - 1];
+		context.logger?.info?.(
+			`Searching knowledge base for: "${lastMessage?.content}"`,
+		);
 
-    // Mock KB results - in production, use a real vector store
-    const retrievedDocs = [
-      {
-        content:
-          "Our support hours are Monday-Friday 9am-5pm EST. We respond to all inquiries within 24 hours.",
-        score: 0.85,
-      },
-      {
-        content:
-          'To reset your password, visit our website and click "Forgot Password" on the login page.',
-        score: 0.72,
-      },
-    ];
+		// Mock KB results - in production, use a real vector store
+		const retrievedDocs = [
+			{
+				content:
+					"Our support hours are Monday-Friday 9am-5pm EST. We respond to all inquiries within 24 hours.",
+				score: 0.85,
+			},
+			{
+				content:
+					'To reset your password, visit our website and click "Forgot Password" on the login page.',
+				score: 0.72,
+			},
+		];
 
-    context.logger?.info?.(`Retrieved ${retrievedDocs.length} documents`);
+		context.logger?.info?.(`Retrieved ${retrievedDocs.length} documents`);
 
-    return {
-      data: { ...state.data, retrievedDocs },
-    };
-  })
+		return {
+			data: { ...state.data, retrievedDocs },
+		};
+	})
 
-  // Node 3: Generate response
-  .node("generate", async (state) => {
-    const { intent, retrievedDocs } = state.data;
+	// Node 3: Generate response
+	.node("generate", async (state) => {
+		const { intent, retrievedDocs } = state.data;
 
-    let response = "";
+		let response = "";
 
-    // Adapt response based on intent
-    if (intent === "greeting") {
-      response = "Hello! Welcome to our support service. How can I help you today?";
-    } else if (intent === "complaint") {
-      response =
-        "I'm sorry to hear you're having trouble. I understand how frustrating that can be. Let me help you resolve this issue.";
-    } else if (intent === "question" && retrievedDocs && retrievedDocs.length > 0) {
-      const context = retrievedDocs.map((doc) => doc.content).join(" ");
-      response = `Based on our information: ${context}`;
-    } else {
-      response = "Thank you for reaching out. How can I assist you today?";
-    }
+		// Adapt response based on intent
+		if (intent === "greeting") {
+			response =
+				"Hello! Welcome to our support service. How can I help you today?";
+		} else if (intent === "complaint") {
+			response =
+				"I'm sorry to hear you're having trouble. I understand how frustrating that can be. Let me help you resolve this issue.";
+		} else if (
+			intent === "question" &&
+			retrievedDocs &&
+			retrievedDocs.length > 0
+		) {
+			const context = retrievedDocs.map((doc) => doc.content).join(" ");
+			response = `Based on our information: ${context}`;
+		} else {
+			response = "Thank you for reaching out. How can I assist you today?";
+		}
 
-    // Add response to messages using the helper for full Message type compliance
-    return {
-      messages: [
-        ...state.messages,
-        createAssistantMessage({
-          conversationId: state.conversationId,
-          content: response,
-        }),
-      ],
-    };
-  })
+		// Add response to messages using the helper for full Message type compliance
+		return {
+			messages: [
+				...state.messages,
+				createAssistantMessage({
+					content: response,
+					conversationId: state.conversationId,
+				}),
+			],
+		};
+	})
 
-  // Conditional routing based on intent
-  .edge("classify", "retrieve", (state) => state.data.intent === "question")
-  .edge("classify", "generate", (state) => state.data.intent !== "question")
-  .edge("retrieve", "generate") // Always go to generate after retrieval
+	// Conditional routing based on intent
+	.edge("classify", "retrieve", (state) => state.data.intent === "question")
+	.edge("classify", "generate", (state) => state.data.intent !== "question")
+	.edge("retrieve", "generate") // Always go to generate after retrieval
 
-  // End at generate node
-  .end("generate")
+	// End at generate node
+	.end("generate")
 
-  // Build the graph definition
-  .build();
+	// Build the graph definition
+	.build();
 
 // =============================================================================
 // Step 3: Create Graph-Enabled Agent
@@ -169,63 +178,66 @@ const supportFlow = createFlow<SupportAgentState>("support-agent")
  */
 
 async function main() {
-  console.log("╔════════════════════════════════════════════════════════════╗");
-  console.log("║  Graph Agent Integration Example                          ║");
-  console.log("╚════════════════════════════════════════════════════════════╝");
-  console.log("");
-  console.log("This example demonstrates a complete graph-based workflow:");
-  console.log("");
-  console.log("  Flow: classify → retrieve (if question) → generate");
-  console.log("");
-  console.log("  Node Descriptions:");
-  console.log("    • classify: Determines user intent (question/greeting/complaint)");
-  console.log("    • retrieve: Searches knowledge base for relevant articles");
-  console.log("    • generate: Creates contextual response based on intent");
-  console.log("");
-  console.log("Try these example messages:");
-  console.log('  - "Hello!"           → Greeting flow');
-  console.log('  - "What are your support hours?"  → Question flow (with KB retrieval)');
-  console.log("  - \"I'm having trouble with my account\" → Complaint flow");
-  console.log("");
-  console.log("───────────────────────────────────────────────────────────");
-  console.log("");
+	console.log("╔════════════════════════════════════════════════════════════╗");
+	console.log("║  Graph Agent Integration Example                          ║");
+	console.log("╚════════════════════════════════════════════════════════════╝");
+	console.log("");
+	console.log("This example demonstrates a complete graph-based workflow:");
+	console.log("");
+	console.log("  Flow: classify → retrieve (if question) → generate");
+	console.log("");
+	console.log("  Node Descriptions:");
+	console.log(
+		"    • classify: Determines user intent (question/greeting/complaint)",
+	);
+	console.log("    • retrieve: Searches knowledge base for relevant articles");
+	console.log("    • generate: Creates contextual response based on intent");
+	console.log("");
+	console.log("Try these example messages:");
+	console.log('  - "Hello!"           → Greeting flow');
+	console.log(
+		'  - "What are your support hours?"  → Question flow (with KB retrieval)',
+	);
+	console.log('  - "I\'m having trouble with my account" → Complaint flow');
+	console.log("");
+	console.log("───────────────────────────────────────────────────────────");
+	console.log("");
 
-  const agent = createWhatsAppAgent<SupportAgentState>(
-    createGraphConfig(
-      {
-        // Base agent config
-        model: ollama("llama3.2") as any,
-        systemPrompt: "You are a customer support agent.",
-        memory: {
-          provider: "memory",
-        },
-      },
-      {
-        // Graph orchestration config
-        graph: supportFlow,
+	const agent = createWhatsAppAgent<SupportAgentState>(
+		createGraphConfig(
+			{
+				memory: {
+					provider: "memory",
+				},
+				// Base agent config
+				model: ollama("llama3.2"),
+				systemPrompt: "You are a customer support agent.",
+			},
+			{
+				// Use in-memory checkpointer with 1-hour TTL
+				checkpointer: {
+					maxCheckpoints: 100,
+					provider: "memory",
+					ttl: 3600, // 1 hour
+				},
+				// Graph orchestration config
+				graph: supportFlow,
 
-        // Use in-memory checkpointer with 1-hour TTL
-        checkpointer: {
-          provider: "memory",
-          ttl: 3600, // 1 hour
-          maxCheckpoints: 100,
-        },
+				// Recovery configuration
+				recovery: {
+					enabled: true,
+					maxCheckpointAge: 7200000, // 2 hours
+					validateState: true,
+				},
+			},
+		),
+	);
 
-        // Recovery configuration
-        recovery: {
-          enabled: true,
-          maxCheckpointAge: 7200000, // 2 hours
-          validateState: true,
-        },
-      }
-    )
-  );
-
-  // Start CLI simulator
-  // The mode indicator will show "Graph Mode" with node/edge counts
-  await startCLISimulator(agent, {
-    userId: "demo-user",
-  });
+	// Start CLI simulator
+	// The mode indicator will show "Graph Mode" with node/edge counts
+	await startCLISimulator(agent, {
+		userId: "demo-user",
+	});
 }
 
 // Run

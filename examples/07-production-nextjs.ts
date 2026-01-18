@@ -13,33 +13,29 @@
  * "../packages/core/src/index.js" to "whatsagent"
  */
 
+import { anthropic } from "@ai-sdk/anthropic";
+import { z } from "zod";
 // For testing in this repo, use relative import
 // In your Next.js project, use: import { createWhatsAppAgent, FrameworkHandlers, defineTool, requireUserInput } from "whatsagent";
 import {
 	createWhatsAppAgent,
-	FrameworkHandlers,
 	defineTool,
+	FrameworkHandlers,
 	requireUserInput,
 } from "../packages/core/src/index.js";
-import { anthropic } from "@ai-sdk/anthropic";
-import { z } from "zod";
 
 // ===== PARAMETER SCHEMAS =====
 
 const searchProductsParams = z.object({
+	category: z.string().optional().describe("Product category filter"),
+	maxResults: z.number().optional().describe("Maximum number of results"),
 	query: requireUserInput(z.string(), {
 		clarificationPrompt: "What product are you looking for?",
 		extractionPatterns: [],
 	}).describe("Search query"),
-	category: z.string().optional().describe("Product category filter"),
-	maxResults: z.number().optional().describe("Maximum number of results"),
 });
 
 const createOrderParams = z.object({
-	productIds: requireUserInput(z.array(z.string()), {
-		clarificationPrompt: "Which products would you like to order? (e.g., prod-1, prod-2)",
-		extractionPatterns: [/prod-\w+/g],
-	}).describe("Array of product IDs"),
 	customerPhone: requireUserInput(z.string(), {
 		clarificationPrompt: "What's your phone number for delivery?",
 		extractionPatterns: [/\d{10,}/],
@@ -48,6 +44,11 @@ const createOrderParams = z.object({
 		clarificationPrompt: "What's your delivery address?",
 		extractionPatterns: [],
 	}).describe("Delivery address"),
+	productIds: requireUserInput(z.array(z.string()), {
+		clarificationPrompt:
+			"Which products would you like to order? (e.g., prod-1, prod-2)",
+		extractionPatterns: [/prod-\w+/g],
+	}).describe("Array of product IDs"),
 });
 
 const trackOrderParams = z.object({
@@ -60,92 +61,92 @@ const trackOrderParams = z.object({
 // ===== TOOLS =====
 
 const searchProducts = defineTool({
-	name: "search_products",
 	description: "Search for products in the catalog",
-	parameters: searchProductsParams,
 	execute: async (params: z.infer<typeof searchProductsParams>, _context) => {
 		const maxResults = params.maxResults ?? 5;
 		// Integrate with your product database here
 		console.log("🔍 Searching products:", {
-			query: params.query,
 			category: params.category,
 			maxResults,
+			query: params.query,
 		});
 
 		// Simulated product search
 		return {
-			query: params.query,
 			category: params.category,
+			query: params.query,
 			results: [
 				{
+					category: "Electronics",
 					id: "prod-1",
+					inStock: true,
 					name: "Premium Wireless Headphones",
 					price: 199.99,
-					category: "Electronics",
-					inStock: true,
 				},
 				{
+					category: "Furniture",
 					id: "prod-2",
+					inStock: true,
 					name: "Ergonomic Office Chair",
 					price: 349.99,
-					category: "Furniture",
-					inStock: true,
 				},
 				{
+					category: "Electronics",
 					id: "prod-3",
+					inStock: false,
 					name: "Mechanical Keyboard",
 					price: 149.99,
-					category: "Electronics",
-					inStock: false,
 				},
 			].slice(0, maxResults),
 		};
 	},
+	name: "search_products",
+	parameters: searchProductsParams,
 });
 
 const createOrder = defineTool({
-	name: "create_order",
 	description: "Create a new order for customer",
-	parameters: createOrderParams,
 	execute: async (params: z.infer<typeof createOrderParams>, _context) => {
 		// Integrate with your order management system here
 		console.log("📦 Creating order:", {
-			productIds: params.productIds,
 			customerPhone: params.customerPhone,
 			deliveryAddress: params.deliveryAddress,
+			productIds: params.productIds,
 		});
 
 		const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
 		return {
-			orderId,
-			productIds: params.productIds,
 			customerPhone: params.customerPhone,
 			deliveryAddress: params.deliveryAddress,
-			status: "pending",
 			estimatedDelivery: "3-5 business days",
-			total: 549.98,
 			message: `Order ${orderId} created successfully! Estimated delivery: 3-5 business days.`,
+			orderId,
+			productIds: params.productIds,
+			status: "pending",
+			total: 549.98,
 		};
 	},
+	name: "create_order",
+	parameters: createOrderParams,
 });
 
 const trackOrder = defineTool({
-	name: "track_order",
 	description: "Track order status by order ID",
-	parameters: trackOrderParams,
 	execute: async (params: z.infer<typeof trackOrderParams>, _context) => {
 		// Query your order tracking system here
 		console.log("📍 Tracking order:", params.orderId);
 
 		return {
+			estimatedDelivery: "2026-01-18",
+			location: "Distribution Center - Main City",
+			message: `Order ${params.orderId} is in transit. Expected delivery: 2026-01-18`,
 			orderId: params.orderId,
 			status: "in_transit",
-			location: "Distribution Center - Main City",
-			estimatedDelivery: "2026-01-18",
 			trackingNumber: "TRK123456789",
-			message: `Order ${params.orderId} is in transit. Expected delivery: 2026-01-18`,
 		};
 	},
+	name: "track_order",
+	parameters: trackOrderParams,
 });
 
 // ===== AGENT =====
@@ -193,10 +194,10 @@ if (!accessToken || !phoneNumberId || !webhookSecret || !verifyToken) {
 
 const { GET, POST } = FrameworkHandlers.nextjs(agent, {
 	accessToken,
-	phoneNumberId,
-	webhookSecret,
-	verifyToken,
 	debug: process.env["NODE_ENV"] !== "production",
+	phoneNumberId,
+	verifyToken,
+	webhookSecret,
 });
 
 export { GET, POST };

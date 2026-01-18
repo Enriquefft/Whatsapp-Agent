@@ -15,16 +15,15 @@
 
 // Import all graph orchestration utilities from the main package
 import {
-	createFlow,
-	defineFlow,
-	createInMemoryCheckpointer,
 	always,
 	createAssistantMessage,
+	createFlow,
+	createInMemoryCheckpointer,
+	defineFlow,
 	type Message,
 } from "../packages/core/src/index.js";
-
-import type { ConversationState } from "../packages/core/src/types/state.js";
 import type { NodeContext } from "../packages/core/src/orchestration/index.js";
+import type { ConversationState } from "../packages/core/src/types/state.js";
 
 // =============================================================================
 // Custom State Schema
@@ -36,7 +35,13 @@ import type { NodeContext } from "../packages/core/src/orchestration/index.js";
  */
 interface SupportFlowState extends ConversationState {
 	data: {
-		intent?: "question" | "complaint" | "order_status" | "greeting" | "unknown" | undefined;
+		intent?:
+			| "question"
+			| "complaint"
+			| "order_status"
+			| "greeting"
+			| "unknown"
+			| undefined;
 		customerId?: string | undefined;
 		orderId?: string | undefined;
 		retrievedContext?: string[] | undefined;
@@ -69,7 +74,7 @@ function createResponseMessage(
 	conversationId: string,
 	content: string,
 ): Message {
-	return createAssistantMessage({ conversationId, content });
+	return createAssistantMessage({ content, conversationId });
 }
 
 // =============================================================================
@@ -157,10 +162,7 @@ export const simpleRAGFlow = createFlow<SupportFlowState>("simple-rag")
 			}
 
 			// Add response to messages
-			const newMessage = createResponseMessage(
-				state.conversationId,
-				response,
-			);
+			const newMessage = createResponseMessage(state.conversationId, response);
 
 			return {
 				messages: [...state.messages, newMessage],
@@ -169,8 +171,8 @@ export const simpleRAGFlow = createFlow<SupportFlowState>("simple-rag")
 	)
 
 	// Define transitions
-	.then("classify", "retrieve")
-	.then("retrieve", "generate")
+	.alwaysTo("classify", "retrieve")
+	.alwaysTo("retrieve", "generate")
 	.end("generate")
 
 	.build();
@@ -183,13 +185,57 @@ export const simpleRAGFlow = createFlow<SupportFlowState>("simple-rag")
  * A flow that routes to different handlers based on intent
  */
 export const branchingFlow = defineFlow<SupportFlowState>({
-	id: "branching-support",
-	entry: "classify",
+	edges: [
+		// Greeting path
+		{
+			condition: (s: SupportFlowState) => s.data.intent === "greeting",
+			from: "classify",
+			priority: 4,
+			to: "handleGreeting",
+		},
+		// Question path
+		{
+			condition: (s: SupportFlowState) => s.data.intent === "question",
+			from: "classify",
+			priority: 3,
+			to: "handleQuestion",
+		},
+		// Order status path
+		{
+			condition: (s: SupportFlowState) => s.data.intent === "order_status",
+			from: "classify",
+			priority: 2,
+			to: "handleOrder",
+		},
+		// Complaint path (escalate)
+		{
+			condition: (s: SupportFlowState) => s.data.intent === "complaint",
+			from: "classify",
+			priority: 1,
+			to: "handleComplaint",
+		},
+		// Default path
+		{
+			condition: always(),
+			from: "classify",
+			priority: 0,
+			to: "handleQuestion",
+		},
+
+		// All handlers lead to response (except complaint)
+		{ from: "handleGreeting", to: "respond" },
+		{ from: "handleQuestion", to: "respond" },
+		{ from: "handleOrder", to: "respond" },
+		{ from: "handleComplaint", to: "handoff" },
+	],
 	ends: ["respond", "handoff"],
+	entry: "classify",
+	id: "branching-support",
 	nodes: [
 		{
-			id: "classify",
-			execute: async (state: SupportFlowState): Promise<Partial<SupportFlowState>> => {
+			execute: async (
+				state: SupportFlowState,
+			): Promise<Partial<SupportFlowState>> => {
 				const content = getLastMessageContent(state.messages);
 
 				let intent: SupportFlowState["data"]["intent"] = "unknown";
@@ -205,47 +251,57 @@ export const branchingFlow = defineFlow<SupportFlowState>({
 
 				return { data: { ...state.data, intent } };
 			},
+			id: "classify",
 		},
 		{
-			id: "handleGreeting",
-			execute: async (state: SupportFlowState): Promise<Partial<SupportFlowState>> => ({
+			execute: async (
+				state: SupportFlowState,
+			): Promise<Partial<SupportFlowState>> => ({
 				data: {
 					...state.data,
 					retrievedContext: ["Greet the customer warmly."],
 				},
 			}),
+			id: "handleGreeting",
 		},
 		{
-			id: "handleQuestion",
-			execute: async (state: SupportFlowState): Promise<Partial<SupportFlowState>> => ({
+			execute: async (
+				state: SupportFlowState,
+			): Promise<Partial<SupportFlowState>> => ({
 				data: {
 					...state.data,
 					retrievedContext: ["Answer based on knowledge base."],
 				},
 			}),
+			id: "handleQuestion",
 		},
 		{
-			id: "handleOrder",
-			execute: async (state: SupportFlowState): Promise<Partial<SupportFlowState>> => ({
+			execute: async (
+				state: SupportFlowState,
+			): Promise<Partial<SupportFlowState>> => ({
 				data: {
 					...state.data,
 					retrievedContext: ["Check order status in database."],
 				},
 			}),
+			id: "handleOrder",
 		},
 		{
-			id: "handleComplaint",
-			execute: async (state: SupportFlowState): Promise<Partial<SupportFlowState>> => ({
+			execute: async (
+				state: SupportFlowState,
+			): Promise<Partial<SupportFlowState>> => ({
 				data: {
 					...state.data,
-					requiresHandoff: true,
 					handoffReason: "Escalated complaint",
+					requiresHandoff: true,
 				},
 			}),
+			id: "handleComplaint",
 		},
 		{
-			id: "respond",
-			execute: async (state: SupportFlowState): Promise<Partial<SupportFlowState>> => {
+			execute: async (
+				state: SupportFlowState,
+			): Promise<Partial<SupportFlowState>> => {
 				const firstContext = state.data.retrievedContext?.[0];
 				const response = firstContext ?? "How can I help you?";
 				return {
@@ -255,10 +311,12 @@ export const branchingFlow = defineFlow<SupportFlowState>({
 					],
 				};
 			},
+			id: "respond",
 		},
 		{
-			id: "handoff",
-			execute: async (state: SupportFlowState): Promise<Partial<SupportFlowState>> => ({
+			execute: async (
+				state: SupportFlowState,
+			): Promise<Partial<SupportFlowState>> => ({
 				data: {
 					...state.data,
 					requiresHandoff: true,
@@ -271,50 +329,8 @@ export const branchingFlow = defineFlow<SupportFlowState>({
 					),
 				],
 			}),
+			id: "handoff",
 		},
-	],
-	edges: [
-		// Greeting path
-		{
-			from: "classify",
-			to: "handleGreeting",
-			condition: (s: SupportFlowState) => s.data.intent === "greeting",
-			priority: 4,
-		},
-		// Question path
-		{
-			from: "classify",
-			to: "handleQuestion",
-			condition: (s: SupportFlowState) => s.data.intent === "question",
-			priority: 3,
-		},
-		// Order status path
-		{
-			from: "classify",
-			to: "handleOrder",
-			condition: (s: SupportFlowState) => s.data.intent === "order_status",
-			priority: 2,
-		},
-		// Complaint path (escalate)
-		{
-			from: "classify",
-			to: "handleComplaint",
-			condition: (s: SupportFlowState) => s.data.intent === "complaint",
-			priority: 1,
-		},
-		// Default path
-		{
-			from: "classify",
-			to: "handleQuestion",
-			condition: always(),
-			priority: 0,
-		},
-
-		// All handlers lead to response (except complaint)
-		{ from: "handleGreeting", to: "respond" },
-		{ from: "handleQuestion", to: "respond" },
-		{ from: "handleOrder", to: "respond" },
-		{ from: "handleComplaint", to: "handoff" },
 	],
 });
 
@@ -333,8 +349,8 @@ export const branchingFlow = defineFlow<SupportFlowState>({
 export async function createProductionFlow() {
 	// Create checkpointer for recovery
 	const checkpointer = createInMemoryCheckpointer<SupportFlowState>({
-		ttl: 24 * 60 * 60, // 24 hours
 		maxCheckpoints: 10,
+		ttl: 24 * 60 * 60, // 24 hours
 	});
 
 	const flow = createFlow<SupportFlowState>("production-support")
@@ -367,7 +383,9 @@ export async function createProductionFlow() {
 				else if (content.match(/\?/)) intent = "question";
 				else if (content.match(/^(hi|hello|hey)/)) intent = "greeting";
 
-				context.logger?.info?.(`Analyzed: intent=${intent}, sentiment=${sentiment}`);
+				context.logger?.info?.(
+					`Analyzed: intent=${intent}, sentiment=${sentiment}`,
+				);
 
 				return {
 					data: { ...state.data, intent, sentiment },
@@ -471,7 +489,7 @@ export async function createProductionFlow() {
 		)
 
 		// Define edges
-		.then("analyze", "checkEscalation")
+		.alwaysTo("analyze", "checkEscalation")
 		.edge(
 			"checkEscalation",
 			"handoff",
@@ -484,13 +502,13 @@ export async function createProductionFlow() {
 			(s: SupportFlowState) => s.data.requiresHandoff !== true,
 			{ priority: 0 },
 		)
-		.then("retrieve", "generate")
+		.alwaysTo("retrieve", "generate")
 		.end("generate")
 		.end("handoff")
 
 		.build();
 
-	return { flow, checkpointer };
+	return { checkpointer, flow };
 }
 
 // =============================================================================
