@@ -7,32 +7,59 @@
 // Agent Factory
 // =============================================================================
 
+export { applyDevModeDefaults, isDevMode, isProdMode } from "./agent/config.js";
 export { createWhatsAppAgent } from "./agent/factory.js";
-export { validateConfig } from "./agent/validation.js";
-export { createLifecycleManager } from "./agent/lifecycle.js";
-export type { LifecycleHooks, AgentState } from "./agent/lifecycle.js";
-export { isDevMode, isProdMode, applyDevModeDefaults } from "./agent/config.js";
+export type {
+	ProductionHandleOptions,
+	ProductionHandleResult,
+} from "./agent/handlers/production.js";
+export {
+	createProductionTextHandler,
+	handleProductionMessage,
+} from "./agent/handlers/production.js";
+export type {
+	HandleMessageOptions,
+	HandleMessageResult,
+} from "./agent/handlers/simple.js";
 export { handleMessage } from "./agent/handlers/simple.js";
-export type { HandleMessageOptions, HandleMessageResult } from "./agent/handlers/simple.js";
-export { handleProductionMessage, createProductionTextHandler } from "./agent/handlers/production.js";
-export type { ProductionHandleOptions, ProductionHandleResult } from "./agent/handlers/production.js";
+export type { AgentState, LifecycleHooks } from "./agent/lifecycle.js";
+export { createLifecycleManager } from "./agent/lifecycle.js";
+export { validateConfig } from "./agent/validation.js";
 
 // =============================================================================
 // Types
 // =============================================================================
 
-export type { Agent, AgentConfig, KapsoConfig, MemoryConfig, ChannelPrompts } from "./types/agent.js";
-export type { Message, Media } from "./types/message.js";
-export type { Conversation } from "./types/conversation.js";
-export type { ConversationState, StateReducer } from "./types/state.js";
+export type {
+	Agent,
+	AgentConfig,
+	ChannelPrompts,
+	KapsoConfig,
+	MemoryConfig,
+} from "./types/agent.js";
 export type { Checkpoint } from "./types/checkpoint.js";
-export type { Tool, ToolContext, ToolResult, ToolDefinition } from "./types/tool.js";
-
-export { defineTool } from "./types/tool.js";
-export { createUserMessage, createAssistantMessage, createToolMessage } from "./types/message.js";
-export { createConversation } from "./types/conversation.js";
-export { createConversationState, defaultStateReducer, deepMergeStateReducer } from "./types/state.js";
 export { createCheckpoint } from "./types/checkpoint.js";
+export type { Conversation } from "./types/conversation.js";
+export { createConversation } from "./types/conversation.js";
+export type { Media, Message } from "./types/message.js";
+export {
+	createAssistantMessage,
+	createToolMessage,
+	createUserMessage,
+} from "./types/message.js";
+export type { ConversationState, StateReducer } from "./types/state.js";
+export {
+	createConversationState,
+	deepMergeStateReducer,
+	defaultStateReducer,
+} from "./types/state.js";
+export type {
+	Tool,
+	ToolContext,
+	ToolDefinition,
+	ToolResult,
+} from "./types/tool.js";
+export { defineTool } from "./types/tool.js";
 
 // =============================================================================
 // LLM Providers
@@ -40,179 +67,188 @@ export { createCheckpoint } from "./types/checkpoint.js";
 
 export { createModel, createModelFromProvider } from "./llm/factory.js";
 export type {
-  LanguageModel,
-  LLMProvider,
-  ProviderConfig,
-  OllamaConfig,
-  AnthropicConfig,
-  OpenAIConfig,
-  GoogleConfig,
-  TokenUsage,
-  LLMResponse,
-  StreamChunk,
+	AnthropicConfig,
+	GoogleConfig,
+	LanguageModel,
+	LLMProvider,
+	LLMResponse,
+	OllamaConfig,
+	OpenAIConfig,
+	ProviderConfig,
+	StreamChunk,
+	TokenUsage,
 } from "./llm/types.js";
 
 // =============================================================================
 // Memory
 // =============================================================================
 
-export { createMemoryProvider, createInMemoryProvider } from "./memory/index.js";
+export {
+	createInMemoryProvider,
+	createMemoryProvider,
+} from "./memory/index.js";
 export type { MemoryProvider } from "./memory/interface.js";
 
 // =============================================================================
 // Observability
 // =============================================================================
 
+export type {
+	LogContext,
+	Logger,
+	LoggerOptions,
+	LogLevel,
+} from "./observability/logger.js";
 export { createLogger } from "./observability/logger.js";
-export type { Logger, LogLevel, LogContext, LoggerOptions } from "./observability/logger.js";
 
 // =============================================================================
 // Simulators
 // =============================================================================
 
 export { startCLISimulator } from "./simulator/cli.js";
-export { startWebSimulator, createWebSimulator } from "./simulator/server.js";
 export type { WebSimulatorOptions } from "./simulator/server.js";
+export { createWebSimulator, startWebSimulator } from "./simulator/server.js";
 
 // =============================================================================
 // Tools
 // =============================================================================
 
-export { createToolRegistry, createToolExecutor, buildToolContext } from "./tools/index.js";
-export type { ToolRegistry, ToolExecutor, ExecuteOptions } from "./tools/index.js";
+export type {
+	ExecuteOptions,
+	ToolExecutor,
+	ToolRegistry,
+} from "./tools/index.js";
+export {
+	buildToolContext,
+	createToolExecutor,
+	createToolRegistry,
+} from "./tools/index.js";
+export type { ProvenanceMetadata } from "./tools/provenance.js";
+// Parameter Provenance
+export {
+	allowInference,
+	extractFromContext,
+	requireUserInput,
+} from "./tools/provenance.js";
 
 // =============================================================================
 // Schemas
 // =============================================================================
 
 export {
-  MessageSchema,
-  MediaSchema,
-  ConversationSchema,
-  ConversationStateSchema,
-  CheckpointSchema,
-  ToolSchema,
-  ToolResultSchema,
+	CheckpointSchema,
+	ConversationSchema,
+	ConversationStateSchema,
+	MediaSchema,
+	MessageSchema,
+	ToolResultSchema,
+	ToolSchema,
 } from "./types/index.js";
 
 // =============================================================================
 // Kapso (Production WhatsApp Integration)
 // =============================================================================
 
+export type {
+	AudioMessage,
+	CallEventHandler,
+	DocumentMessage,
+	EventHandlers,
+	ImageMessage,
+	InteractiveButtonsMessage,
+	InteractiveListMessage,
+	InteractiveMessageHandler,
+	KapsoApiConfig,
+	KapsoIntegration,
+	KapsoIntegrationConfig,
+	LocationMessage,
+	LocationMessageHandler,
+	MediaMessageHandler,
+	MediaUploadOptions,
+	MediaUploadResponse,
+	OutgoingMessage,
+	ParsedCallEvent,
+	ParsedInteractiveMessage,
+	ParsedLocationMessage,
+	ParsedMediaMessage,
+	ParsedStatusUpdate,
+	ParsedTextMessage,
+	ParsedWebhookEvent,
+	SendMessageResponse,
+	StatusUpdateHandler,
+	TextMessage,
+	TextMessageHandler,
+	VideoMessage,
+	WebhookConfig,
+	WebhookEvent,
+	WebhookHandlerConfig,
+} from "./kapso/index.js";
 // Webhook handling
-export {
-  createWebhookHandler,
-  createWebhookValidator,
-  createWebhookParser,
-  createWebhookRouter,
-  verifySignature,
-  validateWebhook,
-  extractEvents,
-  extractMessageEvents,
-  extractStatusUpdates,
-  extractCallEvents,
-  WebhookError,
-  WebhookErrorType,
-} from "./kapso/index.js";
-
-export type {
-  WebhookEvent,
-  ParsedTextMessage,
-  ParsedMediaMessage,
-  ParsedLocationMessage,
-  ParsedInteractiveMessage,
-  ParsedCallEvent,
-  ParsedStatusUpdate,
-  ParsedWebhookEvent,
-  WebhookConfig,
-  WebhookHandlerConfig,
-  EventHandlers,
-  TextMessageHandler,
-  MediaMessageHandler,
-  LocationMessageHandler,
-  InteractiveMessageHandler,
-  CallEventHandler,
-  StatusUpdateHandler,
-} from "./kapso/index.js";
-
 // API Client
-export {
-  createKapsoClient,
-  KapsoApiClient,
-  KapsoApiError,
-} from "./kapso/index.js";
-
-export type {
-  KapsoApiConfig,
-  TextMessage,
-  ImageMessage,
-  VideoMessage,
-  AudioMessage,
-  DocumentMessage,
-  LocationMessage,
-  InteractiveButtonsMessage,
-  InteractiveListMessage,
-  OutgoingMessage,
-  SendMessageResponse,
-  MediaUploadOptions,
-  MediaUploadResponse,
-} from "./kapso/index.js";
-
 // Integration
 export {
-  createKapsoIntegration,
-  FrameworkHandlers,
-} from "./kapso/index.js";
-
-export type {
-  KapsoIntegrationConfig,
-  KapsoIntegration,
+	createKapsoClient,
+	createKapsoIntegration,
+	createWebhookHandler,
+	createWebhookParser,
+	createWebhookRouter,
+	createWebhookValidator,
+	extractCallEvents,
+	extractEvents,
+	extractMessageEvents,
+	extractStatusUpdates,
+	FrameworkHandlers,
+	KapsoApiClient,
+	KapsoApiError,
+	validateWebhook,
+	verifySignature,
+	WebhookError,
+	WebhookErrorType,
 } from "./kapso/index.js";
 
 // =============================================================================
 // Graph Orchestration
 // =============================================================================
 
-// Core orchestration
-export * from "./orchestration/index.js";
-
 // Graph agent integration
 export {
-  type OrchestrationConfig,
-  type GraphAgentConfig,
-  type GraphExecutionInterface,
-  type GraphAgent,
-  type GraphEventType,
-  type GraphEvent,
-  type GraphEventHandler,
-  isGraphMode,
-  getGraphConfig,
-  getCheckpointerConfig,
-  getOrCreateCheckpointer,
-  getStateReducer,
-  createGraphExecutionInterface,
-  withGraphOrchestration,
-  createGraphConfig,
-  createSimpleOrchestrationConfig,
-  hasGraphCapabilities,
-  assertGraphCapabilities,
-  createEventEmittingGraphInterface,
+	assertGraphCapabilities,
+	createEventEmittingGraphInterface,
+	createGraphConfig,
+	createGraphExecutionInterface,
+	createSimpleOrchestrationConfig,
+	type GraphAgent,
+	type GraphAgentConfig,
+	type GraphEvent,
+	type GraphEventHandler,
+	type GraphEventType,
+	type GraphExecutionInterface,
+	getCheckpointerConfig,
+	getGraphConfig,
+	getOrCreateCheckpointer,
+	getStateReducer,
+	hasGraphCapabilities,
+	isGraphMode,
+	type OrchestrationConfig,
+	withGraphOrchestration,
 } from "./agent/graph-integration.js";
+// Core orchestration
+export * from "./orchestration/index.js";
 
 // =============================================================================
 // Flow Builder
 // =============================================================================
 
 export {
-  FlowBuilder,
-  createFlow,
-  defineFlow,
-  createLinearFlow,
-  createBranchingFlow,
-  createLoopFlow,
-  composeFlows,
-  type FlowDefinition,
-  type FlowNodeDefinition,
-  type FlowEdgeDefinition,
-  type NodeFunction,
+	composeFlows,
+	createBranchingFlow,
+	createFlow,
+	createLinearFlow,
+	createLoopFlow,
+	defineFlow,
+	FlowBuilder,
+	type FlowDefinition,
+	type FlowEdgeDefinition,
+	type FlowNodeDefinition,
+	type NodeFunction,
 } from "./flows/index.js";
