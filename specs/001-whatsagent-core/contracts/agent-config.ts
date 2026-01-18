@@ -10,13 +10,13 @@ import { z } from "zod";
 // =============================================================================
 
 export const LanguageModelSchema = z.custom<import("ai").LanguageModel>(
-  (val) => val !== null && typeof val === "object" && "doGenerate" in val,
-  { message: "Must be a valid Vercel AI SDK LanguageModel" }
+	(val) => val !== null && typeof val === "object" && "doGenerate" in val,
+	{ message: "Must be a valid Vercel AI SDK LanguageModel" },
 );
 
 export const ChannelPromptsSchema = z.object({
-  text: z.string().optional(),
-  voice: z.string().optional(),
+	text: z.string().optional(),
+	voice: z.string().optional(),
 });
 
 // =============================================================================
@@ -24,13 +24,18 @@ export const ChannelPromptsSchema = z.object({
 // =============================================================================
 
 export const ToolSchema = z.object({
-  name: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, "Tool name must be alphanumeric with underscores"),
-  description: z.string().min(1).max(1000),
-  parameters: z.custom<z.ZodSchema>((val) => val instanceof z.ZodType),
-  execute: z.function(),
-  channelRestrictions: z.array(z.enum(["text", "voice"])).optional(),
-  requiresConfirmation: z.boolean().optional(),
-  timeout: z.number().positive().optional(),
+	channelRestrictions: z.array(z.enum(["text", "voice"])).optional(),
+	description: z.string().min(1).max(1000),
+	execute: z.function(),
+	name: z
+		.string()
+		.regex(
+			/^[a-zA-Z_][a-zA-Z0-9_]*$/,
+			"Tool name must be alphanumeric with underscores",
+		),
+	parameters: z.custom<z.ZodSchema>((val) => val instanceof z.ZodType),
+	requiresConfirmation: z.boolean().optional(),
+	timeout: z.number().positive().optional(),
 });
 
 export type Tool = z.infer<typeof ToolSchema>;
@@ -40,25 +45,25 @@ export type Tool = z.infer<typeof ToolSchema>;
 // =============================================================================
 
 export const EdgeSchema = z.object({
-  from: z.string(),
-  to: z.string(),
-  when: z.function().optional(),
-  priority: z.number().optional(),
-  label: z.string().optional(),
+	from: z.string(),
+	label: z.string().optional(),
+	priority: z.number().optional(),
+	to: z.string(),
+	when: z.function().optional(),
 });
 
 export const CheckpointerConfigSchema = z.object({
-  provider: z.enum(["memory", "redis", "postgres"]),
-  config: z.record(z.unknown()).optional(),
-  ttl: z.string().optional(), // e.g., "7d", "24h"
+	config: z.record(z.unknown()).optional(),
+	provider: z.enum(["memory", "redis", "postgres"]),
+	ttl: z.string().optional(), // e.g., "7d", "24h"
 });
 
 export const OrchestrationConfigSchema = z.object({
-  type: z.enum(["simple", "graph"]),
-  stateSchema: z.custom<z.ZodSchema>().optional(),
-  nodes: z.record(z.function()).optional(),
-  edges: z.array(EdgeSchema).optional(),
-  checkpointer: CheckpointerConfigSchema.optional(),
+	checkpointer: CheckpointerConfigSchema.optional(),
+	edges: z.array(EdgeSchema).optional(),
+	nodes: z.record(z.function()).optional(),
+	stateSchema: z.custom<z.ZodSchema>().optional(),
+	type: z.enum(["simple", "graph"]),
 });
 
 // =============================================================================
@@ -66,13 +71,15 @@ export const OrchestrationConfigSchema = z.object({
 // =============================================================================
 
 export const KapsoConfigSchema = z.object({
-  apiKey: z.string().min(1),
-  baseUrl: z.string().url().optional(),
-  webhookSecret: z.string().optional(), // For signature verification
-  retryConfig: z.object({
-    maxRetries: z.number().int().min(0).max(10).default(3),
-    backoffMs: z.number().int().min(100).max(30000).default(1000),
-  }).optional(),
+	apiKey: z.string().min(1),
+	baseUrl: z.string().url().optional(),
+	retryConfig: z
+		.object({
+			backoffMs: z.number().int().min(100).max(30000).default(1000),
+			maxRetries: z.number().int().min(0).max(10).default(3),
+		})
+		.optional(),
+	webhookSecret: z.string().optional(), // For signature verification
 });
 
 // =============================================================================
@@ -80,24 +87,32 @@ export const KapsoConfigSchema = z.object({
 // =============================================================================
 
 export const VoiceConfigSchema = z.object({
-  enabled: z.boolean(),
-  voiceAgentId: z.string().optional(), // Kapso voice agent ID
-  onIncomingCall: z.function().optional(),
-  onCallEnd: z.function().optional(),
-  localConfig: z.object({
-    stt: z.object({
-      provider: z.enum(["whisper-local", "deepgram", "assemblyai"]),
-      model: z.string().optional(),
-    }).optional(),
-    tts: z.object({
-      provider: z.enum(["mlx-audio", "elevenlabs", "cartesia", "playht"]),
-      voice: z.string().optional(),
-    }).optional(),
-    testInterface: z.object({
-      type: z.enum(["web", "cli"]),
-      port: z.number().int().min(1024).max(65535).default(7860),
-    }).optional(),
-  }).optional(),
+	enabled: z.boolean(),
+	localConfig: z
+		.object({
+			stt: z
+				.object({
+					model: z.string().optional(),
+					provider: z.enum(["whisper-local", "deepgram", "assemblyai"]),
+				})
+				.optional(),
+			testInterface: z
+				.object({
+					port: z.number().int().min(1024).max(65535).default(7860),
+					type: z.enum(["web", "cli"]),
+				})
+				.optional(),
+			tts: z
+				.object({
+					provider: z.enum(["mlx-audio", "elevenlabs", "cartesia", "playht"]),
+					voice: z.string().optional(),
+				})
+				.optional(),
+		})
+		.optional(),
+	onCallEnd: z.function().optional(),
+	onIncomingCall: z.function().optional(),
+	voiceAgentId: z.string().optional(), // Kapso voice agent ID
 });
 
 // =============================================================================
@@ -105,21 +120,29 @@ export const VoiceConfigSchema = z.object({
 // =============================================================================
 
 export const MemoryConfigSchema = z.object({
-  provider: z.enum(["memory", "redis", "postgres", "upstash", "drizzle"]),
-  config: z.record(z.unknown()).optional(),
-  contextWindow: z.object({
-    maxTokens: z.number().int().positive().default(8000),
-    strategy: z.enum(["truncate", "summarize", "sliding"]).default("truncate"),
-    summarizer: z.object({
-      model: LanguageModelSchema.optional(),
-      triggerAt: z.number().int().positive().optional(),
-      keepRecent: z.number().int().positive().optional(),
-    }).optional(),
-  }).optional(),
-  retention: z.object({
-    conversations: z.string().default("90d"), // e.g., "90d", "1y"
-    checkpoints: z.string().default("7d"),
-  }).optional(),
+	config: z.record(z.unknown()).optional(),
+	contextWindow: z
+		.object({
+			maxTokens: z.number().int().positive().default(8000),
+			strategy: z
+				.enum(["truncate", "summarize", "sliding"])
+				.default("truncate"),
+			summarizer: z
+				.object({
+					keepRecent: z.number().int().positive().optional(),
+					model: LanguageModelSchema.optional(),
+					triggerAt: z.number().int().positive().optional(),
+				})
+				.optional(),
+		})
+		.optional(),
+	provider: z.enum(["memory", "redis", "postgres", "upstash", "drizzle"]),
+	retention: z
+		.object({
+			checkpoints: z.string().default("7d"),
+			conversations: z.string().default("90d"), // e.g., "90d", "1y"
+		})
+		.optional(),
 });
 
 // =============================================================================
@@ -127,32 +150,40 @@ export const MemoryConfigSchema = z.object({
 // =============================================================================
 
 export const RAGConfigSchema = z.object({
-  vectorStore: z.object({
-    provider: z.enum(["pinecone", "chroma", "qdrant", "pgvector"]),
-    config: z.record(z.unknown()),
-  }),
-  embedding: z.object({
-    provider: z.enum(["openai", "cohere", "huggingface"]),
-    model: z.string(),
-  }),
-  retrieval: z.object({
-    topK: z.number().int().positive().default(5),
-    scoreThreshold: z.number().min(0).max(1).default(0.7),
-    hybrid: z.object({
-      enabled: z.boolean().default(false),
-      alpha: z.number().min(0).max(1).default(0.5),
-    }).optional(),
-    reranker: z.object({
-      enabled: z.boolean().default(false),
-      provider: z.enum(["cohere", "cross-encoder"]).optional(),
-      topN: z.number().int().positive().optional(),
-    }).optional(),
-  }).optional(),
-  citations: z.object({
-    enabled: z.boolean().default(false),
-    format: z.enum(["inline", "footnote", "append"]).default("inline"),
-    includeSnippets: z.boolean().default(true),
-  }).optional(),
+	citations: z
+		.object({
+			enabled: z.boolean().default(false),
+			format: z.enum(["inline", "footnote", "append"]).default("inline"),
+			includeSnippets: z.boolean().default(true),
+		})
+		.optional(),
+	embedding: z.object({
+		model: z.string(),
+		provider: z.enum(["openai", "cohere", "huggingface"]),
+	}),
+	retrieval: z
+		.object({
+			hybrid: z
+				.object({
+					alpha: z.number().min(0).max(1).default(0.5),
+					enabled: z.boolean().default(false),
+				})
+				.optional(),
+			reranker: z
+				.object({
+					enabled: z.boolean().default(false),
+					provider: z.enum(["cohere", "cross-encoder"]).optional(),
+					topN: z.number().int().positive().optional(),
+				})
+				.optional(),
+			scoreThreshold: z.number().min(0).max(1).default(0.7),
+			topK: z.number().int().positive().default(5),
+		})
+		.optional(),
+	vectorStore: z.object({
+		config: z.record(z.unknown()),
+		provider: z.enum(["pinecone", "chroma", "qdrant", "pgvector"]),
+	}),
 });
 
 // =============================================================================
@@ -160,43 +191,63 @@ export const RAGConfigSchema = z.object({
 // =============================================================================
 
 export const GuardrailsConfigSchema = z.object({
-  input: z.object({
-    maxLength: z.number().int().positive().default(2000),
-    pii: z.object({
-      detect: z.array(z.enum(["credit_card", "ssn", "phone", "email"])),
-      action: z.enum(["block", "redact", "warn"]).default("redact"),
-    }).optional(),
-    promptInjection: z.object({
-      enabled: z.boolean().default(true),
-      action: z.enum(["block", "warn"]).default("block"),
-    }).optional(),
-    custom: z.array(z.object({
-      name: z.string(),
-      validate: z.function(),
-      onFail: z.string().or(z.function()),
-    })).optional(),
-  }).optional(),
-  output: z.object({
-    maxLength: z.number().int().positive().default(1000),
-    maxLengthVoice: z.number().int().positive().default(200),
-    toxicity: z.object({
-      enabled: z.boolean().default(true),
-      threshold: z.number().min(0).max(1).default(0.7),
-      action: z.enum(["block", "regenerate", "warn"]).default("regenerate"),
-    }).optional(),
-    topics: z.object({
-      allowed: z.array(z.string()).optional(),
-      blocked: z.array(z.string()).optional(),
-    }).optional(),
-    competitors: z.object({
-      names: z.array(z.string()),
-      action: z.enum(["remove", "replace", "block"]).default("remove"),
-    }).optional(),
-    jailbreak: z.object({
-      detectRoleplay: z.boolean().default(true),
-      detectOverride: z.boolean().default(true),
-    }).optional(),
-  }).optional(),
+	input: z
+		.object({
+			custom: z
+				.array(
+					z.object({
+						name: z.string(),
+						onFail: z.string().or(z.function()),
+						validate: z.function(),
+					}),
+				)
+				.optional(),
+			maxLength: z.number().int().positive().default(2000),
+			pii: z
+				.object({
+					action: z.enum(["block", "redact", "warn"]).default("redact"),
+					detect: z.array(z.enum(["credit_card", "ssn", "phone", "email"])),
+				})
+				.optional(),
+			promptInjection: z
+				.object({
+					action: z.enum(["block", "warn"]).default("block"),
+					enabled: z.boolean().default(true),
+				})
+				.optional(),
+		})
+		.optional(),
+	output: z
+		.object({
+			competitors: z
+				.object({
+					action: z.enum(["remove", "replace", "block"]).default("remove"),
+					names: z.array(z.string()),
+				})
+				.optional(),
+			jailbreak: z
+				.object({
+					detectOverride: z.boolean().default(true),
+					detectRoleplay: z.boolean().default(true),
+				})
+				.optional(),
+			maxLength: z.number().int().positive().default(1000),
+			maxLengthVoice: z.number().int().positive().default(200),
+			topics: z
+				.object({
+					allowed: z.array(z.string()).optional(),
+					blocked: z.array(z.string()).optional(),
+				})
+				.optional(),
+			toxicity: z
+				.object({
+					action: z.enum(["block", "regenerate", "warn"]).default("regenerate"),
+					enabled: z.boolean().default(true),
+					threshold: z.number().min(0).max(1).default(0.7),
+				})
+				.optional(),
+		})
+		.optional(),
 });
 
 // =============================================================================
@@ -204,27 +255,46 @@ export const GuardrailsConfigSchema = z.object({
 // =============================================================================
 
 export const HandoffConfigSchema = z.object({
-  enabled: z.boolean().default(false),
-  triggers: z.array(z.union([
-    z.object({ type: z.literal("keyword"), keywords: z.array(z.string()) }),
-    z.object({ type: z.literal("sentiment"), threshold: z.number().min(-1).max(1) }),
-    z.object({ type: z.literal("failures"), count: z.number().int().positive(), window: z.string() }),
-    z.object({ type: z.literal("confidence"), threshold: z.number().min(0).max(1), consecutive: z.number().int().positive() }),
-    z.object({ type: z.literal("custom"), check: z.function() }),
-  ])),
-  queue: z.object({
-    provider: z.enum(["zendesk", "intercom", "freshdesk"]),
-    config: z.record(z.unknown()),
-    routing: z.function().optional(),
-  }).optional(),
-  voiceHandoff: z.object({
-    enabled: z.boolean().default(false),
-    transferTo: z.string().optional(),
-    holdMusic: z.object({
-      enabled: z.boolean().default(false),
-      url: z.string().url().optional(),
-    }).optional(),
-  }).optional(),
+	enabled: z.boolean().default(false),
+	queue: z
+		.object({
+			config: z.record(z.unknown()),
+			provider: z.enum(["zendesk", "intercom", "freshdesk"]),
+			routing: z.function().optional(),
+		})
+		.optional(),
+	triggers: z.array(
+		z.union([
+			z.object({ keywords: z.array(z.string()), type: z.literal("keyword") }),
+			z.object({
+				threshold: z.number().min(-1).max(1),
+				type: z.literal("sentiment"),
+			}),
+			z.object({
+				count: z.number().int().positive(),
+				type: z.literal("failures"),
+				window: z.string(),
+			}),
+			z.object({
+				consecutive: z.number().int().positive(),
+				threshold: z.number().min(0).max(1),
+				type: z.literal("confidence"),
+			}),
+			z.object({ check: z.function(), type: z.literal("custom") }),
+		]),
+	),
+	voiceHandoff: z
+		.object({
+			enabled: z.boolean().default(false),
+			holdMusic: z
+				.object({
+					enabled: z.boolean().default(false),
+					url: z.string().url().optional(),
+				})
+				.optional(),
+			transferTo: z.string().optional(),
+		})
+		.optional(),
 });
 
 // =============================================================================
@@ -232,37 +302,47 @@ export const HandoffConfigSchema = z.object({
 // =============================================================================
 
 export const ObservabilityConfigSchema = z.object({
-  logging: z.object({
-    level: z.enum(["debug", "info", "warn", "error"]).default("info"),
-    format: z.enum(["json", "pretty"]).default("json"),
-    redact: z.array(z.string()).default(["phoneNumber", "email"]),
-  }).optional(),
-  tracing: z.object({
-    enabled: z.boolean().default(false),
-    provider: z.enum(["opentelemetry"]),
-    exporter: z.object({
-      type: z.enum(["otlp", "jaeger", "zipkin"]),
-      endpoint: z.string().url(),
-    }),
-  }).optional(),
-  langfuse: z.object({
-    enabled: z.boolean().default(false),
-    publicKey: z.string(),
-    secretKey: z.string(),
-    baseUrl: z.string().url().optional(),
-  }).optional(),
-  metrics: z.object({
-    enabled: z.boolean().default(false),
-    provider: z.enum(["prometheus"]),
-    port: z.number().int().min(1024).max(65535).default(9090),
-  }).optional(),
-  drift: z.object({
-    enabled: z.boolean().default(false),
-    baseline: z.string(),
-    metrics: z.array(z.string()),
-    alertThreshold: z.number().min(0).max(1).default(0.15),
-    onDrift: z.function().optional(),
-  }).optional(),
+	drift: z
+		.object({
+			alertThreshold: z.number().min(0).max(1).default(0.15),
+			baseline: z.string(),
+			enabled: z.boolean().default(false),
+			metrics: z.array(z.string()),
+			onDrift: z.function().optional(),
+		})
+		.optional(),
+	langfuse: z
+		.object({
+			baseUrl: z.string().url().optional(),
+			enabled: z.boolean().default(false),
+			publicKey: z.string(),
+			secretKey: z.string(),
+		})
+		.optional(),
+	logging: z
+		.object({
+			format: z.enum(["json", "pretty"]).default("json"),
+			level: z.enum(["debug", "info", "warn", "error"]).default("info"),
+			redact: z.array(z.string()).default(["phoneNumber", "email"]),
+		})
+		.optional(),
+	metrics: z
+		.object({
+			enabled: z.boolean().default(false),
+			port: z.number().int().min(1024).max(65535).default(9090),
+			provider: z.enum(["prometheus"]),
+		})
+		.optional(),
+	tracing: z
+		.object({
+			enabled: z.boolean().default(false),
+			exporter: z.object({
+				endpoint: z.string().url(),
+				type: z.enum(["otlp", "jaeger", "zipkin"]),
+			}),
+			provider: z.enum(["opentelemetry"]),
+		})
+		.optional(),
 });
 
 // =============================================================================
@@ -270,30 +350,40 @@ export const ObservabilityConfigSchema = z.object({
 // =============================================================================
 
 export const CostConfigSchema = z.object({
-  budget: z.object({
-    daily: z.number().positive().optional(),
-    monthly: z.number().positive().optional(),
-    perUser: z.number().positive().optional(),
-    perConversation: z.number().positive().optional(),
-  }).optional(),
-  tracking: z.object({
-    byUser: z.boolean().default(true),
-    byConversation: z.boolean().default(true),
-    byChannel: z.boolean().default(true),
-  }).optional(),
-  fallback: z.object({
-    threshold: z.number().min(0).max(1).default(0.8),
-    model: LanguageModelSchema.optional(),
-  }).optional(),
-  caching: z.object({
-    semantic: z.object({
-      enabled: z.boolean().default(false),
-      provider: z.enum(["redis", "memory"]).default("memory"),
-      similarityThreshold: z.number().min(0).max(1).default(0.95),
-      ttl: z.string().default("1h"),
-    }).optional(),
-  }).optional(),
-  onBudgetExceeded: z.function().optional(),
+	budget: z
+		.object({
+			daily: z.number().positive().optional(),
+			monthly: z.number().positive().optional(),
+			perConversation: z.number().positive().optional(),
+			perUser: z.number().positive().optional(),
+		})
+		.optional(),
+	caching: z
+		.object({
+			semantic: z
+				.object({
+					enabled: z.boolean().default(false),
+					provider: z.enum(["redis", "memory"]).default("memory"),
+					similarityThreshold: z.number().min(0).max(1).default(0.95),
+					ttl: z.string().default("1h"),
+				})
+				.optional(),
+		})
+		.optional(),
+	fallback: z
+		.object({
+			model: LanguageModelSchema.optional(),
+			threshold: z.number().min(0).max(1).default(0.8),
+		})
+		.optional(),
+	onBudgetExceeded: z.function().optional(),
+	tracking: z
+		.object({
+			byChannel: z.boolean().default(true),
+			byConversation: z.boolean().default(true),
+			byUser: z.boolean().default(true),
+		})
+		.optional(),
 });
 
 // =============================================================================
@@ -301,20 +391,22 @@ export const CostConfigSchema = z.object({
 // =============================================================================
 
 export const TenantSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  phoneNumberId: z.string(),
-  systemPrompt: z.string().optional(),
-  tools: z.array(ToolSchema).optional(),
-  rag: RAGConfigSchema.optional(),
-  limits: z.object({
-    dailyBudget: z.number().positive().optional(),
-    monthlyBudget: z.number().positive().optional(),
-    maxConversations: z.number().int().positive().optional(),
-  }).optional(),
-  metadata: z.record(z.unknown()).default({}),
-  createdAt: z.date(),
-  updatedAt: z.date(),
+	createdAt: z.date(),
+	id: z.string(),
+	limits: z
+		.object({
+			dailyBudget: z.number().positive().optional(),
+			maxConversations: z.number().int().positive().optional(),
+			monthlyBudget: z.number().positive().optional(),
+		})
+		.optional(),
+	metadata: z.record(z.unknown()).default({}),
+	name: z.string(),
+	phoneNumberId: z.string(),
+	rag: RAGConfigSchema.optional(),
+	systemPrompt: z.string().optional(),
+	tools: z.array(ToolSchema).optional(),
+	updatedAt: z.date(),
 });
 
 export type Tenant = z.infer<typeof TenantSchema>;
@@ -324,34 +416,33 @@ export type Tenant = z.infer<typeof TenantSchema>;
 // =============================================================================
 
 export const AgentConfigSchema = z.object({
-  // Required
-  model: LanguageModelSchema,
-  systemPrompt: z.string().min(1),
+	// Optional - LLM
+	channelPrompts: ChannelPromptsSchema.optional(),
+	costs: CostConfigSchema.optional(),
 
-  // Optional - LLM
-  channelPrompts: ChannelPromptsSchema.optional(),
-  tools: z.array(ToolSchema).default([]),
+	// Optional - Safety
+	guardrails: GuardrailsConfigSchema.optional(),
+	handoff: HandoffConfigSchema.optional(),
 
-  // Optional - Orchestration
-  orchestration: OrchestrationConfigSchema.optional(),
+	// Optional - Integrations
+	kapso: KapsoConfigSchema.optional(),
+	memory: MemoryConfigSchema.optional(),
+	// Required
+	model: LanguageModelSchema,
 
-  // Optional - Integrations
-  kapso: KapsoConfigSchema.optional(),
-  voice: VoiceConfigSchema.optional(),
-  memory: MemoryConfigSchema.optional(),
-  rag: RAGConfigSchema.optional(),
+	// Optional - Operations
+	observability: ObservabilityConfigSchema.optional(),
 
-  // Optional - Safety
-  guardrails: GuardrailsConfigSchema.optional(),
-  handoff: HandoffConfigSchema.optional(),
+	// Optional - Orchestration
+	orchestration: OrchestrationConfigSchema.optional(),
+	rag: RAGConfigSchema.optional(),
 
-  // Optional - Operations
-  observability: ObservabilityConfigSchema.optional(),
-  costs: CostConfigSchema.optional(),
-
-  // Optional - Multi-Tenant
-  resolveTenant: z.function().optional(),
-  tenantConfig: z.function().optional(),
+	// Optional - Multi-Tenant
+	resolveTenant: z.function().optional(),
+	systemPrompt: z.string().min(1),
+	tenantConfig: z.function().optional(),
+	tools: z.array(ToolSchema).default([]),
+	voice: VoiceConfigSchema.optional(),
 });
 
 export type AgentConfig = z.infer<typeof AgentConfigSchema>;
@@ -379,35 +470,38 @@ export type AgentConfig = z.infer<typeof AgentConfigSchema>;
 export type CreateWhatsAppAgent = (config: AgentConfig) => Agent;
 
 export interface Agent {
-  readonly id: string;
-  readonly config: AgentConfig;
-  readonly simulator: Simulator;
-  readonly handlers: FrameworkHandlers;
+	readonly id: string;
+	readonly config: AgentConfig;
+	readonly simulator: Simulator;
+	readonly handlers: FrameworkHandlers;
 }
 
 export interface Simulator {
-  chat(message: string): Promise<string>;
-  sendImage(path: string): Promise<string>;
-  sendLocation(location: { lat: number; lng: number }): Promise<string>;
-  sendButton(buttonId: string, payload?: Record<string, unknown>): Promise<string>;
-  startCLI(): Promise<void>;
-  createConversation(): ConversationHandle;
+	chat(message: string): Promise<string>;
+	sendImage(path: string): Promise<string>;
+	sendLocation(location: { lat: number; lng: number }): Promise<string>;
+	sendButton(
+		buttonId: string,
+		payload?: Record<string, unknown>,
+	): Promise<string>;
+	startCLI(): Promise<void>;
+	createConversation(): ConversationHandle;
 }
 
 export interface ConversationHandle {
-  id: string;
-  send(message: string): Promise<string>;
-  getHistory(): Promise<Message[]>;
-  getState(): Promise<ConversationState>;
+	id: string;
+	send(message: string): Promise<string>;
+	getHistory(): Promise<Message[]>;
+	getState(): Promise<ConversationState>;
 }
 
 export interface FrameworkHandlers {
-  nextjs(): { GET: Handler; POST: Handler };
-  hono(): HonoRouteHandler;
-  express(): ExpressMiddleware;
-  fastify(): FastifyPlugin;
-  elysia(prefix: string): ElysiaPlugin;
-  web(): { fetch: (req: Request) => Promise<Response> };
+	nextjs(): { GET: Handler; POST: Handler };
+	hono(): HonoRouteHandler;
+	express(): ExpressMiddleware;
+	fastify(): FastifyPlugin;
+	elysia(prefix: string): ElysiaPlugin;
+	web(): { fetch: (req: Request) => Promise<Response> };
 }
 
 // Type placeholders for framework-specific types
