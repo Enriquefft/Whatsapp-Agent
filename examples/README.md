@@ -2,6 +2,33 @@
 
 This directory contains 11 example implementations to help you get started with WhatsAgent.
 
+## Status Checklist
+
+Based on [tasks.md](../specs/001-whatsagent-core/tasks.md) implementation progress:
+
+| # | Example | Status | Dependencies |
+|---|---------|--------|--------------|
+| 01 | Basic Local | ✅ Working | US1 Complete |
+| 02 | Web Simulator | ✅ Working | US1 Complete |
+| 03 | Custom Tools | ✅ Working | Phase 14 Complete (Provenance) |
+| 04 | Kapso Integration | ✅ Working | US2 Complete |
+| 05 | Memory Providers | ✅ Working | US1 Complete (In-Memory Provider) |
+| 06 | Production Hono | ✅ Working | US2 Complete |
+| 07 | Production Next.js | ✅ Working | US2 Complete |
+| 08 | Graph Workflow | ✅ Working | US3 Complete |
+| 09 | Graph Agent Integration | ✅ Working | US3 Complete |
+| 10 | Error Handling | ✅ Working | US1 Complete |
+| 11 | Streaming Responses | ✅ Working | US1 Complete + AI SDK |
+
+**Legend:**
+- ✅ Working - All dependencies implemented, example should run
+- ⚠️ Partial - Some features may not work
+- ❌ Not Ready - Missing critical dependencies
+
+**Implementation Progress:** 3/6 User Stories complete (US1, US2, US3)
+
+---
+
 ## Prerequisites
 
 1. **Install dependencies**:
