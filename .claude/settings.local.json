@@ -36,7 +36,10 @@
       "Bash(bun run typecheck:examples:*)",
       "Bash(done)",
       "Bash(bun run test:*)",
-      "Bash(bun -e:*)"
+      "Bash(bun -e:*)",
+      "Bash(git checkout:*)",
+      "Bash(git pull:*)",
+      "Bash(git stash:*)"
     ],
     "deny": [],
     "ask": []
