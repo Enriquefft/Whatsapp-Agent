@@ -4,9 +4,9 @@
  */
 
 export {
-  detectIntent,
-  isGreeting,
-  shouldSkipTools,
-  type Intent,
-  type IntentResult,
-} from './detector.js';
+	detectIntent,
+	type Intent,
+	type IntentResult,
+	isGreeting,
+	shouldSkipTools,
+} from "./detector.js";

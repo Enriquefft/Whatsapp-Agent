@@ -3,16 +3,16 @@
  * HTTP server for web-based agent testing
  */
 
-import { Hono } from "hono";
 import { serve } from "@hono/node-server";
+import { Hono } from "hono";
 
 import type { Agent } from "../types/agent.js";
 import { createSimulatorRoutes } from "./routes.js";
 import { getWebUI } from "./ui/index.js";
 
 export interface WebSimulatorOptions {
-  port?: number;
-  host?: string;
+	port?: number;
+	host?: string;
 }
 
 /**
@@ -22,18 +22,18 @@ export interface WebSimulatorOptions {
  * @returns Hono app instance
  */
 export function createWebSimulator(agent: Agent) {
-  const app = new Hono();
+	const app = new Hono();
 
-  // Serve web UI
-  app.get("/", (c) => {
-    return c.html(getWebUI());
-  });
+	// Serve web UI
+	app.get("/", (c) => {
+		return c.html(getWebUI());
+	});
 
-  // Add simulator routes
-  const routes = createSimulatorRoutes(agent);
-  app.route("/api", routes);
+	// Add simulator routes
+	const routes = createSimulatorRoutes(agent);
+	app.route("/api", routes);
 
-  return app;
+	return app;
 }
 
 /**
@@ -58,20 +58,20 @@ export function createWebSimulator(agent: Agent) {
  * ```
  */
 export async function startWebSimulator(
-  agent: Agent,
-  options: WebSimulatorOptions = {}
+	agent: Agent,
+	options: WebSimulatorOptions = {},
 ): Promise<ReturnType<typeof serve>> {
-  const { port = 3000, host = "localhost" } = options;
+	const { port = 3000, host = "localhost" } = options;
 
-  const app = createWebSimulator(agent);
+	const app = createWebSimulator(agent);
 
-  const server = serve({
-    fetch: app.fetch,
-    port,
-    hostname: host,
-  });
+	const server = serve({
+		fetch: app.fetch,
+		hostname: host,
+		port,
+	});
 
-  console.log(`\n🚀 Web Simulator running at http://${host}:${port}\n`);
+	console.log(`\n🚀 Web Simulator running at http://${host}:${port}\n`);
 
-  return server;
+	return server;
 }

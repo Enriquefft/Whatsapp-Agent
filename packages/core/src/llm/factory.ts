@@ -31,33 +31,35 @@ import { ProviderConfigSchema } from "./types.js";
  * });
  * ```
  */
-export async function createModel(config: ProviderConfig): Promise<LanguageModel> {
-  // Validate configuration
-  const validated = ProviderConfigSchema.parse(config);
+export async function createModel(
+	config: ProviderConfig,
+): Promise<LanguageModel> {
+	// Validate configuration
+	const validated = ProviderConfigSchema.parse(config);
 
-  // Import and create provider based on type
-  switch (validated.provider) {
-    case "ollama": {
-      const { createOllamaModel } = await import("./providers/ollama.js");
-      return createOllamaModel(validated);
-    }
-    case "anthropic": {
-      const { createAnthropicModel } = await import("./providers/anthropic.js");
-      return createAnthropicModel(validated);
-    }
-    case "openai": {
-      const { createOpenAIModel } = await import("./providers/openai.js");
-      return createOpenAIModel(validated);
-    }
-    case "google": {
-      const { createGoogleModel } = await import("./providers/google.js");
-      return createGoogleModel(validated);
-    }
-    default: {
-      const _exhaustive: never = validated;
-      throw new Error(`Unknown provider: ${_exhaustive}`);
-    }
-  }
+	// Import and create provider based on type
+	switch (validated.provider) {
+		case "ollama": {
+			const { createOllamaModel } = await import("./providers/ollama.js");
+			return createOllamaModel(validated);
+		}
+		case "anthropic": {
+			const { createAnthropicModel } = await import("./providers/anthropic.js");
+			return createAnthropicModel(validated);
+		}
+		case "openai": {
+			const { createOpenAIModel } = await import("./providers/openai.js");
+			return createOpenAIModel(validated);
+		}
+		case "google": {
+			const { createGoogleModel } = await import("./providers/google.js");
+			return createGoogleModel(validated);
+		}
+		default: {
+			const _exhaustive: never = validated;
+			throw new Error(`Unknown provider: ${_exhaustive}`);
+		}
+	}
 }
 
 /**
@@ -76,5 +78,5 @@ export async function createModel(config: ProviderConfig): Promise<LanguageModel
  * ```
  */
 export function createModelFromProvider(model: LanguageModel): LanguageModel {
-  return model;
+	return model;
 }

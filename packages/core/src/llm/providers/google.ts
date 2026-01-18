@@ -23,14 +23,14 @@ import type { GoogleConfig, LanguageModel } from "../types.js";
  * ```
  */
 export function createGoogleModel(config: GoogleConfig): LanguageModel {
-  const { model: modelName, apiKey } = config;
+	const { model: modelName, apiKey } = config;
 
-  // Create Google instance (apiKey from env if not provided)
-  const client = createGoogleGenerativeAI({
-    ...(apiKey && { apiKey }),
-  });
+	// Create Google instance (apiKey from env if not provided)
+	const client = createGoogleGenerativeAI({
+		...(apiKey && { apiKey }),
+	});
 
-  // In ai@6.0, model parameters (temperature, maxTokens, etc.) are passed
-  // to generateText/streamText calls, not to the model factory
-  return client(modelName);
+	// In ai@6.0, model parameters (temperature, maxTokens, etc.) are passed
+	// to generateText/streamText calls, not to the model factory
+	return client(modelName);
 }

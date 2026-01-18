@@ -16,7 +16,10 @@ type Brand<T, B> = T & { readonly __brand: B };
  * Type guard for branded types (compile-time only)
  * Runtime branding is not possible - this exists for type-level documentation
  */
-export function isBrandedType<T, B>(_value: T, _brand: B): _value is Brand<T, B> {
+export function isBrandedType<T, B>(
+	_value: T,
+	_brand: B,
+): _value is Brand<T, B> {
 	return true;
 }
 
@@ -305,16 +308,16 @@ export function parseEdgeId(edgeId: EdgeIdFormat): {
 /**
  * Map type for branded IDs with proper typing
  */
-export type BrandedMap<T extends Brand<string, any>, V> = Map<T, V>;
+export type BrandedMap<T extends Brand<string, unknown>, V> = Map<T, V>;
 
 /**
  * Record type for branded IDs with proper typing
  */
-export type BrandedRecord<T extends Brand<string, any>, V> = {
+export type BrandedRecord<T extends Brand<string, unknown>, V> = {
 	[K in T as K extends string ? K : never]: V;
 };
 
 /**
  * Array type for branded IDs
  */
-export type BrandedArray<T extends Brand<string, any>> = T[];
+export type BrandedArray<T extends Brand<string, unknown>> = T[];

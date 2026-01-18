@@ -3,19 +3,18 @@
  * REPL interface for local agent testing
  */
 
-import * as readline from "node:readline";
 import { stdin as input, stdout as output } from "node:process";
-
-import type { Agent } from "../types/agent.js";
+import * as readline from "node:readline";
 import type { GraphAgent } from "../agent/graph-integration.js";
 import { hasGraphCapabilities } from "../agent/graph-integration.js";
 import { handleMessage } from "../agent/handlers/simple.js";
-import { formatMessage, formatWelcome } from "./cli-formatter.js";
+import type { Agent } from "../types/agent.js";
 import { executeCommand } from "./cli-commands.js";
+import { formatMessage, formatWelcome } from "./cli-formatter.js";
 
 export interface CLISimulatorOptions {
-  userId?: string;
-  tenantId?: string;
+	userId?: string;
+	tenantId?: string;
 }
 
 /**
@@ -23,142 +22,148 @@ export interface CLISimulatorOptions {
  * Provides an interactive REPL for testing agents locally
  */
 export class CLISimulator {
-  private rl: readline.Interface;
-  private conversationId: string | undefined;
-  private readonly userId: string;
-  private readonly tenantId: string | undefined;
+	private rl: readline.Interface;
+	private conversationId: string | undefined;
+	private readonly userId: string;
+	private readonly tenantId: string | undefined;
 
-  constructor(
-    private agent: Agent | GraphAgent,
-    options: CLISimulatorOptions = {}
-  ) {
-    this.userId = options.userId || "cli-user";
-    this.tenantId = options.tenantId;
+	constructor(
+		private agent: Agent | GraphAgent,
+		options: CLISimulatorOptions = {},
+	) {
+		this.userId = options.userId || "cli-user";
+		this.tenantId = options.tenantId;
 
-    this.rl = readline.createInterface({
-      input,
-      output,
-      prompt: "You: ",
-    });
-  }
+		this.rl = readline.createInterface({
+			input,
+			output,
+			prompt: "You: ",
+		});
+	}
 
-  /**
-   * Start the CLI simulator
-   */
-  async start(): Promise<void> {
-    // Display welcome message
-    console.log(formatWelcome(this.agent));
+	/**
+	 * Start the CLI simulator
+	 */
+	async start(): Promise<void> {
+		// Display welcome message
+		console.log(formatWelcome(this.agent));
 
-    // Show mode indicator
-    if (hasGraphCapabilities(this.agent)) {
-      console.log('\n🔄 Graph Mode: Multi-step workflow orchestration enabled');
-      const graphAgent = this.agent as GraphAgent;
-      if (graphAgent.config.orchestration?.graph) {
-        console.log(`   Entry: ${graphAgent.config.orchestration.graph.entryNode}`);
-        console.log(`   Nodes: ${graphAgent.config.orchestration.graph.nodes.size}`);
-        console.log(`   Edges: ${graphAgent.config.orchestration.graph.edges.length}`);
-      }
-    } else {
-      console.log('\n💬 Simple Mode: Direct LLM conversation');
-    }
-    console.log(''); // Empty line for spacing
+		// Show mode indicator
+		if (hasGraphCapabilities(this.agent)) {
+			console.log("\n🔄 Graph Mode: Multi-step workflow orchestration enabled");
+			const graphAgent = this.agent as GraphAgent;
+			if (graphAgent.config.orchestration?.graph) {
+				console.log(
+					`   Entry: ${graphAgent.config.orchestration.graph.entryNode}`,
+				);
+				console.log(
+					`   Nodes: ${graphAgent.config.orchestration.graph.nodes.size}`,
+				);
+				console.log(
+					`   Edges: ${graphAgent.config.orchestration.graph.edges.length}`,
+				);
+			}
+		} else {
+			console.log("\n💬 Simple Mode: Direct LLM conversation");
+		}
+		console.log(""); // Empty line for spacing
 
-    // Set up event handlers
-    this.rl.on("line", async (line) => {
-      const trimmed = line.trim();
+		// Set up event handlers
+		this.rl.on("line", async (line) => {
+			const trimmed = line.trim();
 
-      // Skip empty lines
-      if (!trimmed) {
-        this.rl.prompt();
-        return;
-      }
+			// Skip empty lines
+			if (!trimmed) {
+				this.rl.prompt();
+				return;
+			}
 
-      // Handle commands
-      if (trimmed.startsWith("/")) {
-        const commandContext: Parameters<typeof executeCommand>[1] = {
-          agent: this.agent,
-          userId: this.userId,
-        };
-        if (this.conversationId !== undefined) {
-          commandContext.conversationId = this.conversationId;
-        }
-        if (this.tenantId !== undefined) {
-          commandContext.tenantId = this.tenantId;
-        }
-        const commandResult = await executeCommand(trimmed, commandContext);
+			// Handle commands
+			if (trimmed.startsWith("/")) {
+				const commandContext: Parameters<typeof executeCommand>[1] = {
+					agent: this.agent,
+					userId: this.userId,
+				};
+				if (this.conversationId !== undefined) {
+					commandContext.conversationId = this.conversationId;
+				}
+				if (this.tenantId !== undefined) {
+					commandContext.tenantId = this.tenantId;
+				}
+				const commandResult = await executeCommand(trimmed, commandContext);
 
-        if (commandResult.exit) {
-          this.stop();
-          return;
-        }
+				if (commandResult.exit) {
+					this.stop();
+					return;
+				}
 
-        if (commandResult.reset) {
-          this.conversationId = undefined;
-        }
+				if (commandResult.reset) {
+					this.conversationId = undefined;
+				}
 
-        if (commandResult.output) {
-          console.log(commandResult.output);
-        }
+				if (commandResult.output) {
+					console.log(commandResult.output);
+				}
 
-        this.rl.prompt();
-        return;
-      }
+				this.rl.prompt();
+				return;
+			}
 
-      // Process user message
-      try {
-        const handleOptions: Parameters<typeof handleMessage>[1] = {
-          userId: this.userId,
-          text: trimmed,
-        };
-        if (this.tenantId !== undefined) {
-          handleOptions.tenantId = this.tenantId;
-        }
-        if (this.conversationId !== undefined) {
-          handleOptions.conversationId = this.conversationId;
-        }
-        const result = await handleMessage(this.agent, handleOptions);
+			// Process user message
+			try {
+				const handleOptions: Parameters<typeof handleMessage>[1] = {
+					text: trimmed,
+					userId: this.userId,
+				};
+				if (this.tenantId !== undefined) {
+					handleOptions.tenantId = this.tenantId;
+				}
+				if (this.conversationId !== undefined) {
+					handleOptions.conversationId = this.conversationId;
+				}
+				const result = await handleMessage(this.agent, handleOptions);
 
-        this.conversationId = result.conversationId;
+				this.conversationId = result.conversationId;
 
-        // Display assistant response
-        console.log(formatMessage("assistant", result.response));
+				// Display assistant response
+				console.log(formatMessage("assistant", result.response));
 
-        // Display tool calls if any
-        if (result.toolCalls && result.toolCalls.length > 0) {
-          console.log(
-            formatMessage(
-              "system",
-              `[Tool calls: ${result.toolCalls.map((t) => t.name).join(", ")}]`
-            )
-          );
-        }
-      } catch (error) {
-        console.error(
-          formatMessage(
-            "error",
-            `Error: ${error instanceof Error ? error.message : String(error)}`
-          )
-        );
-      }
+				// Display tool calls if any
+				if (result.toolCalls && result.toolCalls.length > 0) {
+					console.log(
+						formatMessage(
+							"system",
+							`[Tool calls: ${result.toolCalls.map((t) => t.name).join(", ")}]`,
+						),
+					);
+				}
+			} catch (error) {
+				console.error(
+					formatMessage(
+						"error",
+						`Error: ${error instanceof Error ? error.message : String(error)}`,
+					),
+				);
+			}
 
-      this.rl.prompt();
-    });
+			this.rl.prompt();
+		});
 
-    this.rl.on("close", () => {
-      console.log("\nGoodbye!");
-      process.exit(0);
-    });
+		this.rl.on("close", () => {
+			console.log("\nGoodbye!");
+			process.exit(0);
+		});
 
-    // Show initial prompt
-    this.rl.prompt();
-  }
+		// Show initial prompt
+		this.rl.prompt();
+	}
 
-  /**
-   * Stop the CLI simulator
-   */
-  stop(): void {
-    this.rl.close();
-  }
+	/**
+	 * Stop the CLI simulator
+	 */
+	stop(): void {
+		this.rl.close();
+	}
 }
 
 /**
@@ -204,9 +209,9 @@ export class CLISimulator {
  * ```
  */
 export async function startCLISimulator(
-  agent: Agent | GraphAgent,
-  options?: CLISimulatorOptions
+	agent: Agent | GraphAgent,
+	options?: CLISimulatorOptions,
 ): Promise<void> {
-  const simulator = new CLISimulator(agent, options);
-  await simulator.start();
+	const simulator = new CLISimulator(agent, options);
+	await simulator.start();
 }

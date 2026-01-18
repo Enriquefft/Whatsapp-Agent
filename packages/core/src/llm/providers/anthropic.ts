@@ -23,14 +23,14 @@ import type { AnthropicConfig, LanguageModel } from "../types.js";
  * ```
  */
 export function createAnthropicModel(config: AnthropicConfig): LanguageModel {
-  const { model: modelName, apiKey } = config;
+	const { model: modelName, apiKey } = config;
 
-  // Create Anthropic instance (apiKey from env if not provided)
-  const client = createAnthropic({
-    ...(apiKey && { apiKey }),
-  });
+	// Create Anthropic instance (apiKey from env if not provided)
+	const client = createAnthropic({
+		...(apiKey && { apiKey }),
+	});
 
-  // In ai@6.0, model parameters (temperature, maxTokens, etc.) are passed
-  // to generateText/streamText calls, not to the model factory
-  return client(modelName);
+	// In ai@6.0, model parameters (temperature, maxTokens, etc.) are passed
+	// to generateText/streamText calls, not to the model factory
+	return client(modelName);
 }

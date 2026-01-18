@@ -25,53 +25,53 @@ export type LanguageModel = VercelLanguageModel;
 // =============================================================================
 
 export const OllamaConfigSchema = z.object({
-  provider: z.literal("ollama"),
-  model: z.string(),
-  baseURL: z.string().url().optional().default("http://localhost:11434"),
-  temperature: z.number().min(0).max(2).optional(),
-  topP: z.number().min(0).max(1).optional(),
-  topK: z.number().int().positive().optional(),
-  seed: z.number().int().optional(),
+	baseURL: z.string().url().optional().default("http://localhost:11434"),
+	model: z.string(),
+	provider: z.literal("ollama"),
+	seed: z.number().int().optional(),
+	temperature: z.number().min(0).max(2).optional(),
+	topK: z.number().int().positive().optional(),
+	topP: z.number().min(0).max(1).optional(),
 });
 
 export const AnthropicConfigSchema = z.object({
-  provider: z.literal("anthropic"),
-  model: z.string(),
-  apiKey: z.string().optional(),
-  temperature: z.number().min(0).max(1).optional(),
-  maxTokens: z.number().int().positive().optional(),
-  topP: z.number().min(0).max(1).optional(),
-  topK: z.number().int().positive().optional(),
+	apiKey: z.string().optional(),
+	maxTokens: z.number().int().positive().optional(),
+	model: z.string(),
+	provider: z.literal("anthropic"),
+	temperature: z.number().min(0).max(1).optional(),
+	topK: z.number().int().positive().optional(),
+	topP: z.number().min(0).max(1).optional(),
 });
 
 export const OpenAIConfigSchema = z.object({
-  provider: z.literal("openai"),
-  model: z.string(),
-  apiKey: z.string().optional(),
-  baseURL: z.string().url().optional(),
-  temperature: z.number().min(0).max(2).optional(),
-  maxTokens: z.number().int().positive().optional(),
-  topP: z.number().min(0).max(1).optional(),
-  frequencyPenalty: z.number().min(-2).max(2).optional(),
-  presencePenalty: z.number().min(-2).max(2).optional(),
-  seed: z.number().int().optional(),
+	apiKey: z.string().optional(),
+	baseURL: z.string().url().optional(),
+	frequencyPenalty: z.number().min(-2).max(2).optional(),
+	maxTokens: z.number().int().positive().optional(),
+	model: z.string(),
+	presencePenalty: z.number().min(-2).max(2).optional(),
+	provider: z.literal("openai"),
+	seed: z.number().int().optional(),
+	temperature: z.number().min(0).max(2).optional(),
+	topP: z.number().min(0).max(1).optional(),
 });
 
 export const GoogleConfigSchema = z.object({
-  provider: z.literal("google"),
-  model: z.string(),
-  apiKey: z.string().optional(),
-  temperature: z.number().min(0).max(2).optional(),
-  maxTokens: z.number().int().positive().optional(),
-  topP: z.number().min(0).max(1).optional(),
-  topK: z.number().int().positive().optional(),
+	apiKey: z.string().optional(),
+	maxTokens: z.number().int().positive().optional(),
+	model: z.string(),
+	provider: z.literal("google"),
+	temperature: z.number().min(0).max(2).optional(),
+	topK: z.number().int().positive().optional(),
+	topP: z.number().min(0).max(1).optional(),
 });
 
 export const ProviderConfigSchema = z.discriminatedUnion("provider", [
-  OllamaConfigSchema,
-  AnthropicConfigSchema,
-  OpenAIConfigSchema,
-  GoogleConfigSchema,
+	OllamaConfigSchema,
+	AnthropicConfigSchema,
+	OpenAIConfigSchema,
+	GoogleConfigSchema,
 ]);
 
 export type OllamaConfig = z.infer<typeof OllamaConfigSchema>;
@@ -85,9 +85,9 @@ export type ProviderConfig = z.infer<typeof ProviderConfigSchema>;
 // =============================================================================
 
 export const TokenUsageSchema = z.object({
-  prompt: z.number().int().nonnegative(),
-  completion: z.number().int().nonnegative(),
-  total: z.number().int().nonnegative(),
+	completion: z.number().int().nonnegative(),
+	prompt: z.number().int().nonnegative(),
+	total: z.number().int().nonnegative(),
 });
 
 export type TokenUsage = z.infer<typeof TokenUsageSchema>;
@@ -97,18 +97,20 @@ export type TokenUsage = z.infer<typeof TokenUsageSchema>;
 // =============================================================================
 
 export const LLMResponseSchema = z.object({
-  text: z.string(),
-  usage: TokenUsageSchema.optional(),
-  finishReason: z.enum(["stop", "length", "content-filter", "error"]).optional(),
-  toolCalls: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        arguments: z.record(z.string(), z.unknown()),
-      })
-    )
-    .optional(),
+	finishReason: z
+		.enum(["stop", "length", "content-filter", "error"])
+		.optional(),
+	text: z.string(),
+	toolCalls: z
+		.array(
+			z.object({
+				arguments: z.record(z.string(), z.unknown()),
+				id: z.string(),
+				name: z.string(),
+			}),
+		)
+		.optional(),
+	usage: TokenUsageSchema.optional(),
 });
 
 export type LLMResponse = z.infer<typeof LLMResponseSchema>;
@@ -118,9 +120,9 @@ export type LLMResponse = z.infer<typeof LLMResponseSchema>;
 // =============================================================================
 
 export interface StreamChunk {
-  text: string;
-  finished: boolean;
-  usage?: TokenUsage;
+	text: string;
+	finished: boolean;
+	usage?: TokenUsage;
 }
 
 // =============================================================================

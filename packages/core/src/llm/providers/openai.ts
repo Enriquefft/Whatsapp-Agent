@@ -23,19 +23,15 @@ import type { LanguageModel, OpenAIConfig } from "../types.js";
  * ```
  */
 export function createOpenAIModel(config: OpenAIConfig): LanguageModel {
-  const {
-    model: modelName,
-    apiKey,
-    baseURL,
-  } = config;
+	const { model: modelName, apiKey, baseURL } = config;
 
-  // Create OpenAI instance (apiKey from env if not provided)
-  const client = createOpenAI({
-    ...(apiKey && { apiKey }),
-    ...(baseURL && { baseURL }),
-  });
+	// Create OpenAI instance (apiKey from env if not provided)
+	const client = createOpenAI({
+		...(apiKey && { apiKey }),
+		...(baseURL && { baseURL }),
+	});
 
-  // In ai@6.0, model parameters (temperature, maxTokens, etc.) are passed
-  // to generateText/streamText calls, not to the model factory
-  return client(modelName);
+	// In ai@6.0, model parameters (temperature, maxTokens, etc.) are passed
+	// to generateText/streamText calls, not to the model factory
+	return client(modelName);
 }

@@ -23,14 +23,14 @@ import type { LanguageModel, OllamaConfig } from "../types.js";
  * ```
  */
 export function createOllamaModel(config: OllamaConfig): LanguageModel {
-  const { model: modelName, baseURL } = config;
+	const { model: modelName, baseURL } = config;
 
-  // Create Ollama instance with baseURL
-  const client = createOllama({
-    ...(baseURL && { baseURL }),
-  });
+	// Create Ollama instance with baseURL
+	const client = createOllama({
+		...(baseURL && { baseURL }),
+	});
 
-  // In ai@6.0, model parameters (temperature, topP, etc.) are passed
-  // to generateText/streamText calls, not to the model factory
-  return client(modelName);
+	// In ai@6.0, model parameters (temperature, topP, etc.) are passed
+	// to generateText/streamText calls, not to the model factory
+	return client(modelName);
 }
