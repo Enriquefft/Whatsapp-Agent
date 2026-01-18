@@ -3,7 +3,7 @@
  * Runs before all tests
  */
 
-import { beforeAll, afterAll, beforeEach, afterEach } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach } from "bun:test";
 
 // Setup before all tests
 beforeAll(async () => {
