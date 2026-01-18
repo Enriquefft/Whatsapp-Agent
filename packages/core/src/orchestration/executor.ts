@@ -127,7 +127,7 @@ function activateOutgoingEdges<S extends ConversationState>(
 	if (conditionalEdges.length > 0) {
 		const matchingEdges = conditionalEdges.filter((e) => {
 			try {
-				return e.condition!(state);
+				return e.condition?.(state);
 			} catch {
 				return false;
 			}
@@ -315,7 +315,7 @@ export class GraphExecutor<S extends ConversationState = ConversationState> {
 		const topoOrder = buildTopologicalOrder(this.graph, startNode);
 
 		// Set up global timeout
-		const globalTimeoutMs = this.config.globalTimeout!;
+		const globalTimeoutMs = this.config.globalTimeout ?? 300000;
 		let globalTimeoutId: ReturnType<typeof setTimeout> | null = null;
 		let timedOut = false;
 
@@ -362,10 +362,11 @@ export class GraphExecutor<S extends ConversationState = ConversationState> {
 
 				// Circuit breaker
 				executionCount++;
-				if (executionCount > this.config.maxNodeExecutions!) {
+				const maxExecutions = this.config.maxNodeExecutions ?? 100;
+				if (executionCount > maxExecutions) {
 					throw new MaxExecutionsError(
-						`Max node executions exceeded (${this.config.maxNodeExecutions})`,
-						this.config.maxNodeExecutions!,
+						`Max node executions exceeded (${maxExecutions})`,
+						maxExecutions,
 						executionPath,
 					);
 				}
@@ -531,7 +532,7 @@ export class GraphExecutor<S extends ConversationState = ConversationState> {
 		context: NodeContext,
 	): Promise<S> {
 		const nodeContext = createChildContext(context, node.id);
-		const timeoutMs = node.timeout ?? this.config.defaultNodeTimeout!;
+		const timeoutMs = node.timeout ?? this.config.defaultNodeTimeout ?? 30000;
 
 		// Create execution function
 		const executeFn = async (): Promise<Partial<S>> => {

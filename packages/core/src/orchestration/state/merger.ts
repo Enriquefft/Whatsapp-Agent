@@ -4,8 +4,8 @@
  * Provides functions for merging state updates with various strategies.
  */
 
-import type { ConversationState } from '../../types/state.js';
-import type { StateReducer } from './reducer.js';
+import type { ConversationState } from "../../types/state.js";
+import type { StateReducer } from "./reducer.js";
 
 /**
  * Merge state update into current state using a reducer
@@ -16,11 +16,11 @@ import type { StateReducer } from './reducer.js';
  * ```
  */
 export function mergeState<S>(
-  current: S,
-  update: Partial<S>,
-  reducer: StateReducer<S>
+	current: S,
+	update: Partial<S>,
+	reducer: StateReducer<S>,
 ): S {
-  return reducer(current, update);
+	return reducer(current, update);
 }
 
 /**
@@ -32,35 +32,35 @@ export function mergeState<S>(
  * - undefined values in update are ignored
  */
 export function deepMergeState<S extends Record<string, unknown>>(
-  current: S,
-  update: Partial<S>
+	current: S,
+	update: Partial<S>,
 ): S {
-  const result = { ...current } as Record<string, unknown>;
+	const result = { ...current } as Record<string, unknown>;
 
-  for (const [key, value] of Object.entries(update)) {
-    if (value === undefined) continue;
+	for (const [key, value] of Object.entries(update)) {
+		if (value === undefined) continue;
 
-    if (
-      value !== null &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      key in result &&
-      result[key] !== null &&
-      typeof result[key] === 'object' &&
-      !Array.isArray(result[key])
-    ) {
-      // Recursively merge objects
-      result[key] = deepMergeState(
-        result[key] as Record<string, unknown>,
-        value as Record<string, unknown>
-      );
-    } else {
-      // Replace value
-      result[key] = value;
-    }
-  }
+		if (
+			value !== null &&
+			typeof value === "object" &&
+			!Array.isArray(value) &&
+			key in result &&
+			result[key] !== null &&
+			typeof result[key] === "object" &&
+			!Array.isArray(result[key])
+		) {
+			// Recursively merge objects
+			result[key] = deepMergeState(
+				result[key] as Record<string, unknown>,
+				value as Record<string, unknown>,
+			);
+		} else {
+			// Replace value
+			result[key] = value;
+		}
+	}
 
-  return result as S;
+	return result as S;
 }
 
 /**
@@ -76,110 +76,111 @@ export function deepMergeState<S extends Record<string, unknown>>(
  * ```
  */
 export function shallowMergeState<S extends Record<string, unknown>>(
-  current: S,
-  update: Partial<S>
+	current: S,
+	update: Partial<S>,
 ): S {
-  return { ...current, ...update };
+	return { ...current, ...update };
 }
 
 /**
  * Immutable update that preserves referential equality when possible
  */
 export function immutableMergeState<S extends Record<string, unknown>>(
-  current: S,
-  update: Partial<S>
+	current: S,
+	update: Partial<S>,
 ): S {
-  // Check if any values actually changed
-  let hasChanges = false;
+	// Check if any values actually changed
+	let hasChanges = false;
 
-  for (const key of Object.keys(update)) {
-    if (update[key as keyof S] !== current[key as keyof S]) {
-      hasChanges = true;
-      break;
-    }
-  }
+	for (const key of Object.keys(update)) {
+		if (update[key as keyof S] !== current[key as keyof S]) {
+			hasChanges = true;
+			break;
+		}
+	}
 
-  if (!hasChanges) {
-    return current;
-  }
+	if (!hasChanges) {
+		return current;
+	}
 
-  return { ...current, ...update };
+	return { ...current, ...update };
 }
 
 /**
  * Merge with transformation - apply a transform to update values
  */
 export function transformMergeState<S extends Record<string, unknown>>(
-  current: S,
-  update: Partial<S>,
-  transform: <K extends keyof S>(key: K, value: S[K]) => S[K]
+	current: S,
+	update: Partial<S>,
+	transform: <K extends keyof S>(key: K, value: S[K]) => S[K],
 ): S {
-  const result = { ...current };
+	const result = { ...current };
 
-  for (const key of Object.keys(update) as Array<keyof S>) {
-    if (update[key] !== undefined) {
-      result[key] = transform(key, update[key] as S[keyof S]);
-    }
-  }
+	for (const key of Object.keys(update) as Array<keyof S>) {
+		if (update[key] !== undefined) {
+			result[key] = transform(key, update[key] as S[keyof S]);
+		}
+	}
 
-  return result;
+	return result;
 }
 
 /**
  * Merge with selective deep merge - only deep merge specified fields
  */
 export function selectiveDeepMergeState<S extends Record<string, unknown>>(
-  current: S,
-  update: Partial<S>,
-  deepMergeFields: Set<keyof S>
+	current: S,
+	update: Partial<S>,
+	deepMergeFields: Set<keyof S>,
 ): S {
-  const result = { ...current };
+	const result = { ...current };
 
-  for (const key of Object.keys(update) as Array<keyof S>) {
-    const value = update[key];
-    if (value === undefined) continue;
+	for (const key of Object.keys(update) as Array<keyof S>) {
+		const value = update[key];
+		if (value === undefined) continue;
 
-    if (
-      deepMergeFields.has(key) &&
-      value !== null &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      current[key] !== null &&
-      typeof current[key] === 'object' &&
-      !Array.isArray(current[key])
-    ) {
-      result[key] = deepMergeState(
-        current[key] as Record<string, unknown>,
-        value as Record<string, unknown>
-      ) as S[keyof S];
-    } else {
-      result[key] = value as S[keyof S];
-    }
-  }
+		if (
+			deepMergeFields.has(key) &&
+			value !== null &&
+			typeof value === "object" &&
+			!Array.isArray(value) &&
+			current[key] !== null &&
+			typeof current[key] === "object" &&
+			!Array.isArray(current[key])
+		) {
+			result[key] = deepMergeState(
+				current[key] as Record<string, unknown>,
+				value as Record<string, unknown>,
+			) as S[keyof S];
+		} else {
+			result[key] = value as S[keyof S];
+		}
+	}
 
-  return result;
+	return result;
 }
 
 /**
  * Create a merge function with preset options
  */
 export function createMerger<S extends Record<string, unknown>>(options: {
-  strategy: 'shallow' | 'deep' | 'immutable';
-  deepMergeFields?: Set<keyof S>;
+	strategy: "shallow" | "deep" | "immutable";
+	deepMergeFields?: Set<keyof S>;
 }): (current: S, update: Partial<S>) => S {
-  switch (options.strategy) {
-    case 'deep':
-      if (options.deepMergeFields) {
-        return (current, update) =>
-          selectiveDeepMergeState(current, update, options.deepMergeFields!);
-      }
-      return deepMergeState;
-    case 'immutable':
-      return immutableMergeState;
-    case 'shallow':
-    default:
-      return shallowMergeState;
-  }
+	switch (options.strategy) {
+		case "deep": {
+			const deepFields = options.deepMergeFields;
+			if (deepFields) {
+				return (current, update) =>
+					selectiveDeepMergeState(current, update, deepFields);
+			}
+			return deepMergeState;
+		}
+		case "immutable":
+			return immutableMergeState;
+		default:
+			return shallowMergeState;
+	}
 }
 
 // =============================================================================
@@ -195,98 +196,98 @@ export function createMerger<S extends Record<string, unknown>>(options: {
  * - updatedAt: set to now
  */
 export function mergeConversationState(
-  current: ConversationState,
-  update: Partial<ConversationState>
+	current: ConversationState,
+	update: Partial<ConversationState>,
 ): ConversationState {
-  const result: ConversationState = {
-    ...current,
-    updatedAt: new Date(),
-  };
+	const result: ConversationState = {
+		...current,
+		updatedAt: new Date(),
+	};
 
-  // Handle messages - append if provided
-  if (update.messages) {
-    result.messages = [...current.messages, ...update.messages];
-  }
+	// Handle messages - append if provided
+	if (update.messages) {
+		result.messages = [...current.messages, ...update.messages];
+	}
 
-  // Handle data - deep merge if provided
-  if (update.data) {
-    result.data = deepMergeState(
-      current.data as Record<string, unknown>,
-      update.data as Record<string, unknown>
-    );
-  }
+	// Handle data - deep merge if provided
+	if (update.data) {
+		result.data = deepMergeState(
+			current.data as Record<string, unknown>,
+			update.data as Record<string, unknown>,
+		);
+	}
 
-  // Handle simple fields - replace
-  if (update.conversationId !== undefined) {
-    result.conversationId = update.conversationId;
-  }
-  if (update.currentNode !== undefined) {
-    result.currentNode = update.currentNode;
-  }
-  if (update.createdAt !== undefined) {
-    result.createdAt = update.createdAt;
-  }
+	// Handle simple fields - replace
+	if (update.conversationId !== undefined) {
+		result.conversationId = update.conversationId;
+	}
+	if (update.currentNode !== undefined) {
+		result.currentNode = update.currentNode;
+	}
+	if (update.createdAt !== undefined) {
+		result.createdAt = update.createdAt;
+	}
 
-  return result;
+	return result;
 }
 
 /**
  * Patch state at a specific path
  */
 export function patchStateAtPath<S extends Record<string, unknown>>(
-  current: S,
-  path: string[],
-  value: unknown
+	current: S,
+	path: string[],
+	value: unknown,
 ): S {
-  if (path.length === 0) {
-    return value as S;
-  }
+	if (path.length === 0) {
+		return value as S;
+	}
 
-  const head = path[0];
-  const rest = path.slice(1);
+	const head = path[0];
+	const rest = path.slice(1);
 
-  if (!head) {
-    return value as S;
-  }
+	if (!head) {
+		return value as S;
+	}
 
-  const currentValue = current[head as keyof S];
+	const currentValue = current[head as keyof S];
 
-  if (rest.length === 0) {
-    return { ...current, [head]: value } as S;
-  }
+	if (rest.length === 0) {
+		return { ...current, [head]: value } as S;
+	}
 
-  if (typeof currentValue !== 'object' || currentValue === null) {
-    return {
-      ...current,
-      [head]: patchStateAtPath({}, rest, value),
-    } as S;
-  }
+	if (typeof currentValue !== "object" || currentValue === null) {
+		return {
+			...current,
+			[head]: patchStateAtPath({}, rest, value),
+		} as S;
+	}
 
-  return {
-    ...current,
-    [head]: patchStateAtPath(
-      currentValue as Record<string, unknown>,
-      rest,
-      value
-    ),
-  } as S;
+	return {
+		...current,
+		[head]: patchStateAtPath(
+			currentValue as Record<string, unknown>,
+			rest,
+			value,
+		),
+	} as S;
 }
 
 /**
  * Get value at a specific path
  */
 export function getStateAtPath<S extends Record<string, unknown>>(
-  state: S,
-  path: string[]
+	state: S,
+	path: string[],
 ): unknown {
-  let current: unknown = state;
+	let current: unknown = state;
 
-  for (const key of path) {
-    if (current === null || typeof current !== 'object') {
-      return undefined;
-    }
-    current = (current as Record<string, unknown>)[key];
-  }
+	for (const key of path) {
+		if (current === null || typeof current !== "object") {
+			return undefined;
+		}
+		current = (current as Record<string, unknown>)[key];
+	}
 
-  return current;
+	return current;
 }

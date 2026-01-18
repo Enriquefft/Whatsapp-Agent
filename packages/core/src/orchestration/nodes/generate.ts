@@ -14,7 +14,9 @@ import { defineNode, type GraphNode, type NodeContext } from "../node.js";
 /**
  * Configuration for the generation node
  */
-export interface GenerateNodeConfig<S extends ConversationState = ConversationState> {
+export interface GenerateNodeConfig<
+	S extends ConversationState = ConversationState,
+> {
 	/** Language model to use for generation */
 	model?: LanguageModel;
 	/** System prompt (static string or function of state) */
@@ -535,8 +537,9 @@ function generateMessageId(): string {
 /**
  * Configuration for streaming generation
  */
-export interface StreamGenerateNodeConfig<S extends ConversationState = ConversationState>
-	extends GenerateNodeConfig<S> {
+export interface StreamGenerateNodeConfig<
+	S extends ConversationState = ConversationState,
+> extends GenerateNodeConfig<S> {
 	/** Callback for each chunk */
 	onChunk?: (chunk: string, state: S) => void;
 	/** Callback when streaming completes */
@@ -568,8 +571,9 @@ export function createStreamGenerateNode<
 /**
  * Configuration for RAG (Retrieval Augmented Generation) node
  */
-export interface RAGGenerateNodeConfig<S extends ConversationState = ConversationState>
-	extends Omit<GenerateNodeConfig<S>, "buildContext"> {
+export interface RAGGenerateNodeConfig<
+	S extends ConversationState = ConversationState,
+> extends Omit<GenerateNodeConfig<S>, "buildContext"> {
 	/** Field containing retrieved documents */
 	documentsField?: keyof S | string;
 	/** Maximum context length for documents */
@@ -780,7 +784,7 @@ function parseJsonFromResponse(response: string): unknown {
 	} catch {
 		// Try to find JSON in code blocks
 		const jsonMatch = cleanedResponse.match(/```(?:json)?\s*([\s\S]*?)```/);
-		if (jsonMatch && jsonMatch[1]) {
+		if (jsonMatch?.[1]) {
 			return JSON.parse(jsonMatch[1].trim());
 		}
 

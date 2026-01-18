@@ -118,7 +118,7 @@ export class RecoveryManager<S extends ConversationState> {
 				resumeNode,
 				state: checkpoint.state,
 			};
-		} catch (error) {
+		} catch (_error) {
 			// Recovery failed - return unsuccessful result
 			return {
 				checkpoint: null,
@@ -269,8 +269,6 @@ export class RecoveryManager<S extends ConversationState> {
 				);
 				return result.checkpoint;
 			}
-
-			case "latest":
 			default: {
 				const result = await loadLatestCheckpoint(
 					this.checkpointer,
@@ -377,7 +375,9 @@ export const recoveryPresets = {
  * Provides additional recovery capabilities that require knowledge
  * of the graph structure.
  */
-export class GraphAwareRecoveryManager<S extends ConversationState> extends RecoveryManager<S> {
+export class GraphAwareRecoveryManager<
+	S extends ConversationState,
+> extends RecoveryManager<S> {
 	constructor(
 		checkpointer: Checkpointer<S>,
 		private readonly graph: GraphDefinition<S>,

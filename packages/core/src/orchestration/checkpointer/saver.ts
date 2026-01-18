@@ -5,35 +5,31 @@
  * and performance monitoring.
  */
 
-import type { ConversationState } from '../../types/state.js';
-import type {
-  Checkpoint,
-  CheckpointInput,
-  Checkpointer,
-} from './interface.js';
+import type { ConversationState } from "../../types/state.js";
+import type { Checkpoint, Checkpointer, CheckpointInput } from "./interface.js";
 
 /**
  * Options for saving a checkpoint
  */
 export interface SaveCheckpointOptions {
-  /** Tenant ID for multi-tenant isolation */
-  tenantId?: string;
-  /** Additional metadata to include */
-  metadata?: Record<string, unknown>;
-  /** TTL override for this checkpoint (seconds) */
-  ttl?: number;
+	/** Tenant ID for multi-tenant isolation */
+	tenantId?: string;
+	/** Additional metadata to include */
+	metadata?: Record<string, unknown>;
+	/** TTL override for this checkpoint (seconds) */
+	ttl?: number;
 }
 
 /**
  * Result of a save operation with timing
  */
 export interface SaveResult<S extends ConversationState = ConversationState> {
-  /** The saved checkpoint */
-  checkpoint: Checkpoint<S>;
-  /** Save duration in milliseconds */
-  durationMs: number;
-  /** Whether save met the P99 target (<50ms) */
-  metTarget: boolean;
+	/** The saved checkpoint */
+	checkpoint: Checkpoint<S>;
+	/** Save duration in milliseconds */
+	durationMs: number;
+	/** Whether save met the P99 target (<50ms) */
+	metTarget: boolean;
 }
 
 /** P99 latency target for save operations */
@@ -57,92 +53,98 @@ const SAVE_LATENCY_TARGET_MS = 50;
  * }
  * ```
  */
-export async function saveCheckpoint<S extends ConversationState = ConversationState>(
-  checkpointer: Checkpointer<S>,
-  state: S,
-  nodeId: string,
-  executionPath: string[],
-  options: SaveCheckpointOptions = {}
+export async function saveCheckpoint<
+	S extends ConversationState = ConversationState,
+>(
+	checkpointer: Checkpointer<S>,
+	state: S,
+	nodeId: string,
+	executionPath: string[],
+	options: SaveCheckpointOptions = {},
 ): Promise<SaveResult<S>> {
-  const { tenantId, metadata, ttl } = options;
+	const { tenantId, metadata, ttl } = options;
 
-  // Access conversationId directly - S is constrained to have it
-  const { conversationId } = state;
+	// Access conversationId directly - S is constrained to have it
+	const { conversationId } = state;
 
-  // Build checkpoint input
-  const input: CheckpointInput<S> = {
-    conversationId,
-    nodeId,
-    state,
-    executionPath: [...executionPath],
-    ...(tenantId !== undefined && { tenantId }),
-    ...(metadata !== undefined && { metadata }),
-    ...(ttl !== undefined && { expiresAt: new Date(Date.now() + ttl * 1000) }),
-  };
+	// Build checkpoint input
+	const input: CheckpointInput<S> = {
+		conversationId,
+		executionPath: [...executionPath],
+		nodeId,
+		state,
+		...(tenantId !== undefined && { tenantId }),
+		...(metadata !== undefined && { metadata }),
+		...(ttl !== undefined && { expiresAt: new Date(Date.now() + ttl * 1000) }),
+	};
 
-  // Save with timing
-  const start = performance.now();
-  const checkpoint = await checkpointer.save(input);
-  const durationMs = performance.now() - start;
+	// Save with timing
+	const start = performance.now();
+	const checkpoint = await checkpointer.save(input);
+	const durationMs = performance.now() - start;
 
-  return {
-    checkpoint,
-    durationMs: Math.round(durationMs * 100) / 100,
-    metTarget: durationMs < SAVE_LATENCY_TARGET_MS,
-  };
+	return {
+		checkpoint,
+		durationMs: Math.round(durationMs * 100) / 100,
+		metTarget: durationMs < SAVE_LATENCY_TARGET_MS,
+	};
 }
 
 /**
  * Save checkpoint with automatic retry on failure
  */
-export async function saveCheckpointWithRetry<S extends ConversationState = ConversationState>(
-  checkpointer: Checkpointer<S>,
-  state: S,
-  nodeId: string,
-  executionPath: string[],
-  options: SaveCheckpointOptions & { maxRetries?: number } = {}
+export async function saveCheckpointWithRetry<
+	S extends ConversationState = ConversationState,
+>(
+	checkpointer: Checkpointer<S>,
+	state: S,
+	nodeId: string,
+	executionPath: string[],
+	options: SaveCheckpointOptions & { maxRetries?: number } = {},
 ): Promise<SaveResult<S>> {
-  const maxRetries = options.maxRetries ?? 2;
-  let lastError: Error | null = null;
+	const maxRetries = options.maxRetries ?? 2;
+	let lastError: Error | null = null;
 
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await saveCheckpoint(
-        checkpointer,
-        state,
-        nodeId,
-        executionPath,
-        options
-      );
-    } catch (error) {
-      lastError = error as Error;
-      if (attempt < maxRetries) {
-        // Exponential backoff: 50ms, 100ms, 200ms...
-        await new Promise((r) => setTimeout(r, 50 * Math.pow(2, attempt)));
-      }
-    }
-  }
+	for (let attempt = 0; attempt <= maxRetries; attempt++) {
+		try {
+			return await saveCheckpoint(
+				checkpointer,
+				state,
+				nodeId,
+				executionPath,
+				options,
+			);
+		} catch (error) {
+			lastError = error as Error;
+			if (attempt < maxRetries) {
+				// Exponential backoff: 50ms, 100ms, 200ms...
+				await new Promise((r) => setTimeout(r, 50 * 2 ** attempt));
+			}
+		}
+	}
 
-  throw new Error(
-    `Failed to save checkpoint after ${maxRetries + 1} attempts: ${lastError?.message}`
-  );
+	throw new Error(
+		`Failed to save checkpoint after ${maxRetries + 1} attempts: ${lastError?.message}`,
+	);
 }
 
 /**
  * Batch save multiple checkpoints
  */
-export async function saveCheckpointBatch<S extends ConversationState = ConversationState>(
-  checkpointer: Checkpointer<S>,
-  checkpoints: Array<{
-    state: S;
-    nodeId: string;
-    executionPath: string[];
-    options?: SaveCheckpointOptions;
-  }>
+export async function saveCheckpointBatch<
+	S extends ConversationState = ConversationState,
+>(
+	checkpointer: Checkpointer<S>,
+	checkpoints: Array<{
+		state: S;
+		nodeId: string;
+		executionPath: string[];
+		options?: SaveCheckpointOptions;
+	}>,
 ): Promise<Array<SaveResult<S>>> {
-  return Promise.all(
-    checkpoints.map(({ state, nodeId, executionPath, options }) =>
-      saveCheckpoint(checkpointer, state, nodeId, executionPath, options)
-    )
-  );
+	return Promise.all(
+		checkpoints.map(({ state, nodeId, executionPath, options }) =>
+			saveCheckpoint(checkpointer, state, nodeId, executionPath, options),
+		),
+	);
 }
