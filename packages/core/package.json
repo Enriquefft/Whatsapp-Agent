@@ -1,61 +1,61 @@
 {
-  "name": "whatsagent",
-  "version": "0.1.0",
-  "description": "WhatsAgent Core Library - Build production-grade AI agents for WhatsApp",
-  "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    },
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "dist",
-    "README.md"
-  ],
-  "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "test": "bun test",
-    "test:watch": "bun test --watch",
-    "test:coverage": "bun test --coverage",
-    "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist"
-  },
-  "keywords": [
-    "whatsapp",
-    "agent",
-    "ai",
-    "llm",
-    "ollama",
-    "kapso",
-    "chatbot"
-  ],
-  "author": "WhatsAgent Team",
-  "license": "MIT",
-  "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.0",
-    "@ai-sdk/google": "^3.0.0",
-    "@ai-sdk/openai": "^3.0.0",
-    "@hono/node-server": "^1.12.0",
-    "@vercel/oidc": "^3.1.0",
-    "ai": "^6.0.0",
-    "hono": "^4.0.0",
-    "ollama-ai-provider-v2": "^3.0.0",
-    "zod": "^4.0.0"
-  },
-  "devDependencies": {
-    "@playwright/test": "^1.40.0",
-    "@types/bun": "latest",
-    "@types/node": "^20.10.0",
-    "typescript": "^5.3.3"
-  },
-  "engines": {
-    "node": ">=20.0.0",
-    "bun": ">=1.0.0"
-  }
+	"author": "WhatsAgent Team",
+	"dependencies": {
+		"@ai-sdk/anthropic": "^3.0.0",
+		"@ai-sdk/google": "^3.0.0",
+		"@ai-sdk/openai": "^3.0.0",
+		"@hono/node-server": "^1.12.0",
+		"@vercel/oidc": "^3.1.0",
+		"ai": "^6.0.0",
+		"hono": "^4.0.0",
+		"ollama-ai-provider-v2": "^3.0.0",
+		"zod": "^4.0.0"
+	},
+	"description": "WhatsAgent Core Library - Build production-grade AI agents for WhatsApp",
+	"devDependencies": {
+		"@playwright/test": "^1.40.0",
+		"@types/bun": "latest",
+		"@types/node": "^20.10.0",
+		"typescript": "^5.3.3"
+	},
+	"engines": {
+		"bun": ">=1.0.0",
+		"node": ">=20.0.0"
+	},
+	"exports": {
+		".": {
+			"import": "./dist/index.js",
+			"types": "./dist/index.d.ts"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"keywords": [
+		"whatsapp",
+		"agent",
+		"ai",
+		"llm",
+		"ollama",
+		"kapso",
+		"chatbot"
+	],
+	"license": "MIT",
+	"main": "./dist/index.js",
+	"name": "whatsagent",
+	"scripts": {
+		"build": "tsc",
+		"clean": "rm -rf dist",
+		"dev": "tsc --watch",
+		"test": "bun test",
+		"test:coverage": "bun test --coverage",
+		"test:e2e": "playwright test",
+		"test:watch": "bun test --watch",
+		"typecheck": "tsc --noEmit"
+	},
+	"type": "module",
+	"types": "./dist/index.d.ts",
+	"version": "0.1.0"
 }
