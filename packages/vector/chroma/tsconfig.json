@@ -1,13 +1,11 @@
 {
-  "extends": "../../../tsconfig.json",
-  "compilerOptions": {
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "composite": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "tests"],
-  "references": [
-    { "path": "../../core" }
-  ]
+	"compilerOptions": {
+		"composite": true,
+		"outDir": "./dist",
+		"rootDir": "./src"
+	},
+	"exclude": ["node_modules", "dist", "tests"],
+	"extends": "../../../tsconfig.json",
+	"include": ["src/**/*"],
+	"references": [{ "path": "../../core" }]
 }

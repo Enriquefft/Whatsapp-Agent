@@ -1,14 +1,14 @@
 {
-  "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "composite": true
-  },
-  "include": [],
-  "exclude": ["node_modules", "dist", "tests"],
-  "references": [
-    { "path": "./pinecone" },
-    { "path": "./chroma" },
-    { "path": "./qdrant" },
-    { "path": "./pgvector" }
-  ]
+	"compilerOptions": {
+		"composite": true
+	},
+	"exclude": ["node_modules", "dist", "tests"],
+	"extends": "../../tsconfig.json",
+	"include": [],
+	"references": [
+		{ "path": "./pinecone" },
+		{ "path": "./chroma" },
+		{ "path": "./qdrant" },
+		{ "path": "./pgvector" }
+	]
 }

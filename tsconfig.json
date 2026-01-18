@@ -39,12 +39,5 @@
 		"useUnknownInCatchVariables": true,
 		"verbatimModuleSyntax": true
 	},
-	"exclude": [
-		"node_modules",
-		"dist",
-		"build",
-		".next",
-		"**/*.test.ts",
-		"**/*.spec.ts"
-	]
+	"exclude": ["node_modules", "dist", "build", ".next"]
 }

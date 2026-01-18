@@ -1,13 +1,13 @@
 {
-	"extends": "../tsconfig.json",
 	"compilerOptions": {
-		"noEmit": true,
-		"skipLibCheck": true,
 		"baseUrl": "..",
+		"noEmit": true,
 		"paths": {
 			"whatsagent": ["./packages/core/src/index.ts"],
 			"whatsagent/*": ["./packages/core/src/*"]
-		}
+		},
+		"skipLibCheck": true
 	},
+	"extends": "../tsconfig.json",
 	"include": ["./**/*.ts", "../packages/core/src/**/*.ts"]
 }
