@@ -1,237 +1,302 @@
 # WhatsAgent Examples
 
-This directory contains example implementations to help you get started with WhatsAgent.
+This directory contains 11 example implementations to help you get started with WhatsAgent.
 
 ## Prerequisites
 
 1. **Install dependencies**:
    ```bash
-   npm install
+   bun install
    ```
 
-2. **Start Ollama**:
+2. **For local development with Ollama**:
    ```bash
    ollama pull llama3.2
    ollama serve
    ```
 
-## Examples
+3. **For Anthropic models** (production examples):
+   ```bash
+   export ANTHROPIC_API_KEY="your_key"
+   ```
 
-### 1. Basic Local Agent (CLI)
+## Quick Start
 
-Simple customer support agent with order lookup.
-
-**Run**:
 ```bash
-npm run example:cli
-# or with tsx directly:
+# Basic CLI example
+npx tsx examples/01-basic-local.ts
+
+# Web simulator
+npx tsx examples/02-web-simulator.ts
+```
+
+---
+
+## Examples Overview
+
+| # | Example | Description | LLM |
+|---|---------|-------------|-----|
+| 01 | Basic Local | CLI agent with order lookup | Ollama |
+| 02 | Web Simulator | Web UI chat interface | Ollama |
+| 03 | Custom Tools | Advanced tools with parameter provenance | Anthropic |
+| 04 | Kapso Integration | Production WhatsApp setup | Anthropic |
+| 05 | Memory Providers | Conversation persistence | Anthropic |
+| 06 | Production Hono | Hono framework deployment | Anthropic |
+| 07 | Production Next.js | Vercel/Next.js deployment | Anthropic |
+| 08 | Graph Workflow | Complex workflow orchestration | N/A |
+| 09 | Graph Agent Integration | Agent + Graph combined | N/A |
+| 10 | Error Handling | Error recovery patterns | Anthropic |
+| 11 | Streaming Responses | Real-time streaming | Anthropic |
+
+---
+
+## Development Examples
+
+### 01. Basic Local Agent (CLI)
+
+Simple customer support agent with order lookup using Ollama.
+
+```bash
 npx tsx examples/01-basic-local.ts
 ```
 
 **Features**:
 - CLI REPL interface
-- Order lookup tool
+- Order lookup tool with parameter provenance
 - In-memory conversation storage
-- Ollama (llama3.2) for LLM
+- Ollama (llama3.2) for local LLM
 
 **Try**:
-- "What's the status of order ORD-123?"
-- "/help" for commands
-- "/reset" to start fresh
-- "/exit" to quit
+- "What's the status of my order?"
+- The agent will ask for order ID (parameter provenance in action)
+- "/help" for commands, "/exit" to quit
 
 ---
 
-### 2. Web Simulator
+### 02. Web Simulator
 
-Restaurant booking agent with web interface.
+Restaurant booking agent with browser-based chat UI.
 
-**Run**:
 ```bash
-npm run example:web
-# or with tsx directly:
 npx tsx examples/02-web-simulator.ts
 ```
 
 **Features**:
-- Web-based chat UI
+- Web-based chat interface at http://localhost:3000
 - Table booking tool
-- Real-time message streaming
-- Beautiful gradient interface
-
-**Access**: Open http://localhost:3000 in your browser
-
-**Try**:
-- "I'd like to book a table for 4 people tomorrow at 7pm"
-- "What are your restaurant hours?"
-- Click "Reset" to start fresh
+- Real-time message display
 
 ---
 
-### 3. E-Commerce Support Agent
+### 03. Custom Tools with Parameter Provenance
 
-Customer support agent with order lookup and product search.
+Advanced tools demonstrating the parameter provenance system.
 
-**Features**:
-- Order tracking
-- Product search
-- Returns and refunds
-- Multiple channels (WhatsApp, chat)
-
-**Examples**:
-- `examples/01-ecommerce-support-agent.ts`
-
----
-
-### 4. Restaurant Booking Agent
-
-Restaurant reservation system with availability checking.
-
-**Features**:
-- Table booking
-- Menu information
-- Special requests
-- Booking confirmation
-
-**Examples**:
-- `examples/02-restaurant-agent.ts`
-
----
-
-### 5. Healthcare Scheduling Agent
-
-Appointment scheduling for healthcare facilities.
-
-**Features**:
-- Appointment booking
-- Availability checking
-- Reminder notifications
-- Patient information
-
-**Examples**:
-- `examples/03-healthcare-scheduling-agent.ts`
-
----
-
-### 6. Real Estate Agent
-
-Property search and viewing scheduler.
-
-**Features**:
-- Property search
-- Viewing appointments
-- Property recommendations
-- Market insights
-
-**Examples**:
-- `examples/04-real-estate-agent.ts`
-
----
-
-### 7. Education/Tutoring Agent
-
-Tutoring session scheduler with study resources.
-
-**Features**:
-- Session booking
-- Study resources
-- Progress tracking
-- Homework help
-
-**Examples**:
-- `examples/05-tutoring-agent.ts`
-
----
-
-## Production Deployment
-
-### 6. Production with Hono
-
-Deploy to production with Hono and Kapso webhooks.
-
-**Setup**:
 ```bash
-# Install dependencies
-npm install @hono/node-server
+npx tsx examples/03-custom-tools.ts
+```
 
-# Set environment variables
-export KAPSO_ACCESS_TOKEN="your_token"
-export KAPSO_PHONE_NUMBER_ID="your_phone_id"
-export KAPSO_WEBHOOK_SECRET="your_webhook_secret"
-export KAPSO_VERIFY_TOKEN="your_verify_token"
-export ANTHROPIC_API_KEY="your_anthropic_key"
+**Features**:
+- Restaurant search with extraction patterns
+- Complex order placement with multiple required params
+- Availability checking with ZIP code validation
+- Prevents LLM hallucination of user data
 
-# Run server
+**Key Concepts**:
+- `requireUserInput()` - Marks parameters that must come from user
+- Extraction patterns - Auto-extract from conversation
+- Clarification prompts - Ask user when params missing
+
+---
+
+### 04. Kapso WhatsApp Integration
+
+Production-ready WhatsApp integration via Kapso.
+
+```bash
+npx tsx examples/04-kapso-integration.ts
+```
+
+**Features**:
+- Webhook handler setup
+- Message handling (text, media, location, interactive)
+- Framework examples (Express, Hono, Next.js)
+- Call event tracking
+- Status update handling
+
+**Environment Variables**:
+```bash
+KAPSO_API_KEY=your_api_key
+KAPSO_PHONE_NUMBER_ID=your_phone_id
+KAPSO_WEBHOOK_TOKEN=your_webhook_token
+```
+
+---
+
+### 05. Memory Providers
+
+Conversation persistence and memory management.
+
+```bash
+npx tsx examples/05-memory-providers.ts
+```
+
+**Features**:
+- In-memory provider (development)
+- Custom provider implementation example
+- Conversation state management
+- Context window strategies
+
+**Production Options**:
+- Redis - Fast, distributed
+- PostgreSQL - Durable, queryable
+- Upstash - Serverless Redis
+- Drizzle ORM - Type-safe queries
+
+---
+
+## Production Examples
+
+### 06. Production with Hono
+
+Deploy to production with Hono framework.
+
+```bash
 npx tsx examples/06-production-hono.ts
 ```
 
-**Deploy**:
-- Use ngrok for local testing: `ngrok http 3000`
-- Deploy to production: Railway, Render, Fly.io, etc.
-- Configure webhook URL in [Kapso Dashboard](https://app.kapso.io)
+**Setup**:
+```bash
+export KAPSO_ACCESS_TOKEN="your_token"
+export KAPSO_PHONE_NUMBER_ID="your_phone_id"
+export KAPSO_WEBHOOK_SECRET="your_webhook_secret"
+export ANTHROPIC_API_KEY="your_anthropic_key"
+```
 
-**Try**:
-- Send a WhatsApp message to your Kapso number
-- Agent responds automatically via WhatsApp
-- Check availability and book appointments
+**Deploy**: Railway, Render, Fly.io, Cloudflare Workers
 
 ---
 
-### 7. Production with Next.js
+### 07. Production with Next.js
 
 Deploy to Vercel with Next.js App Router.
 
-**Setup**:
 ```bash
-# Create Next.js app
-npx create-next-app@latest my-whatsagent
-
-# Install dependencies
-cd my-whatsagent
-npm install whatsagent @ai-sdk/anthropic zod
-
-# Copy webhook route
-# Create app/api/webhook/route.ts with content from examples/07-production-nextjs.ts
-
-# Set environment variables in .env.local
-KAPSO_ACCESS_TOKEN=your_token
-KAPSO_PHONE_NUMBER_ID=your_phone_id
-KAPSO_WEBHOOK_SECRET=your_webhook_secret
-KAPSO_VERIFY_TOKEN=your_verify_token
-ANTHROPIC_API_KEY=your_anthropic_key
-
-# Test locally
-npm run dev
-# Use ngrok: ngrok http 3000
-
-# Deploy to Vercel
-vercel --prod
+# Copy to your Next.js project: app/api/webhook/route.ts
 ```
 
-**Configure**:
-1. Add environment variables in Vercel dashboard
-2. Update webhook URL in Kapso dashboard: `https://your-app.vercel.app/api/webhook`
-3. Send test message via WhatsApp
+**Deploy**:
+1. Add env vars in Vercel dashboard
+2. Configure webhook URL in Kapso: `https://your-app.vercel.app/api/webhook`
 
 ---
 
-## Next Steps
+## Orchestration Examples
 
-1. **Add your own tools**: See `defineTool` usage in examples
-2. **Deploy to production**: See examples 6-7 for Kapso integration
-3. **Add RAG**: Integrate vector stores for knowledge base
-4. **Enable voice**: Configure Pipecat for voice calls
-5. **Set up monitoring**: Add Sentry, Datadog, or similar
-6. **Add memory provider**: Use Redis or PostgreSQL for production
+### 08. Graph Workflow Orchestration
+
+Complex multi-step conversation flows with state management.
+
+```bash
+npx tsx examples/08-graph-workflow.ts
+```
+
+**Features**:
+- Multi-step conversation flows
+- Conditional routing based on intent
+- State management and checkpointing
+- Human handoff escalation
+
+**Patterns**:
+- `createFlow()` - Fluent builder API
+- `defineFlow()` - Declarative definition
+- Checkpointing for recovery
+
+---
+
+### 09. Graph Agent Integration
+
+Combining agents with graph-based orchestration.
+
+```bash
+npx tsx examples/09-graph-agent-integration.ts
+```
+
+**Features**:
+- Agent lifecycle management
+- Graph execution interface
+- Event handling
+- Error recovery
+
+---
+
+## Advanced Patterns
+
+### 10. Error Handling and Recovery
+
+Best practices for error handling in production.
+
+```bash
+npx tsx examples/10-error-handling.ts
+```
+
+**Features**:
+- Tool error handling
+- Retry logic with backoff
+- User-friendly error messages
+- Graceful degradation
+- Partial failure handling for batch operations
+
+**Patterns**:
+- Categorize errors (retryable vs permanent)
+- Transaction support
+- Logging and monitoring
+
+---
+
+### 11. Streaming Responses
+
+Real-time streaming for responsive UX.
+
+```bash
+npx tsx examples/11-streaming-responses.ts
+```
+
+**Features**:
+- Token-by-token streaming with `streamText()`
+- Progress updates during tool execution
+- WhatsApp typing indicator pattern
+- Message chunking for long responses
+- Server-Sent Events (SSE) for web clients
+
+---
 
 ## Project Structure
 
 ```
 examples/
-├── 01-basic-local.ts      # CLI simulator example
-├── 02-web-simulator.ts    # Web UI example
-└── README.md              # This file
+├── 01-basic-local.ts          # CLI simulator (Ollama)
+├── 02-web-simulator.ts        # Web UI (Ollama)
+├── 03-custom-tools.ts         # Parameter provenance
+├── 04-kapso-integration.ts    # WhatsApp integration
+├── 05-memory-providers.ts     # Conversation persistence
+├── 06-production-hono.ts      # Hono deployment
+├── 07-production-nextjs.ts    # Next.js deployment
+├── 08-graph-workflow.ts       # Workflow orchestration
+├── 09-graph-agent-integration.ts # Agent + Graph
+├── 10-error-handling.ts       # Error recovery
+├── 11-streaming-responses.ts  # Real-time streaming
+├── README.md                  # This file
+└── tsconfig.json              # TypeScript config
 ```
+
+## Next Steps
+
+1. **Start simple**: Run `01-basic-local.ts` with Ollama
+2. **Add custom tools**: See `03-custom-tools.ts` for patterns
+3. **Deploy to production**: Use `06` or `07` for Kapso integration
+4. **Add workflows**: Use `08-graph-workflow.ts` for complex flows
+5. **Handle errors**: Follow patterns in `10-error-handling.ts`
 
 ## Documentation
 
