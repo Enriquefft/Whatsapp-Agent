@@ -11,28 +11,28 @@ import type { WebhookEvent } from "../../contracts/kapso-webhook.js";
 // =============================================================================
 
 export {
-  WebhookMetadataSchema,
-  WebhookContactSchema,
-  TextMessageSchema,
-  ImageMessageSchema,
-  VideoMessageSchema,
-  AudioMessageSchema,
-  DocumentMessageSchema,
-  StickerMessageSchema,
-  LocationMessageSchema,
-  ContactsMessageSchema,
-  InteractiveButtonReplySchema,
-  InteractiveListReplySchema,
-  InteractiveFlowReplySchema,
-  InteractiveMessageSchema,
-  MessageContentSchema,
-  IncomingMessageSchema,
-  MessageStatusSchema,
-  IncomingCallSchema,
-  WebhookValueSchema,
-  WebhookChangeSchema,
-  WebhookEntrySchema,
-  WebhookEventSchema,
+	AudioMessageSchema,
+	ContactsMessageSchema,
+	DocumentMessageSchema,
+	ImageMessageSchema,
+	IncomingCallSchema,
+	IncomingMessageSchema,
+	InteractiveButtonReplySchema,
+	InteractiveFlowReplySchema,
+	InteractiveListReplySchema,
+	InteractiveMessageSchema,
+	LocationMessageSchema,
+	MessageContentSchema,
+	MessageStatusSchema,
+	StickerMessageSchema,
+	TextMessageSchema,
+	VideoMessageSchema,
+	WebhookChangeSchema,
+	WebhookContactSchema,
+	WebhookEntrySchema,
+	WebhookEventSchema,
+	WebhookMetadataSchema,
+	WebhookValueSchema,
 } from "../../contracts/kapso-webhook.js";
 
 // =============================================================================
@@ -40,19 +40,19 @@ export {
 // =============================================================================
 
 export type {
-  IncomingMessage,
-  MessageStatus,
-  IncomingCall,
-  WebhookEvent,
-  ParsedTextMessage,
-  ParsedMediaMessage,
-  ParsedLocationMessage,
-  ParsedInteractiveMessage,
-  ParsedCallEvent,
-  ParsedStatusUpdate,
-  ParsedWebhookEvent,
-  WebhookVerification,
-  WebhookHandler,
+	IncomingCall,
+	IncomingMessage,
+	MessageStatus,
+	ParsedCallEvent,
+	ParsedInteractiveMessage,
+	ParsedLocationMessage,
+	ParsedMediaMessage,
+	ParsedStatusUpdate,
+	ParsedTextMessage,
+	ParsedWebhookEvent,
+	WebhookEvent,
+	WebhookHandler,
+	WebhookVerification,
 } from "../../contracts/kapso-webhook.js";
 
 // =============================================================================
@@ -63,53 +63,53 @@ export type {
  * Configuration for webhook validation
  */
 export interface WebhookConfig {
-  /**
-   * Webhook secret from Kapso dashboard
-   * Used for signature verification (X-Hub-Signature-256)
-   */
-  secret: string;
+	/**
+	 * Webhook secret from Kapso dashboard
+	 * Used for signature verification (X-Hub-Signature-256)
+	 */
+	secret: string;
 
-  /**
-   * Verification token for webhook challenge (GET request)
-   * Set in Kapso dashboard when configuring webhook URL
-   */
-  verifyToken: string;
+	/**
+	 * Verification token for webhook challenge (GET request)
+	 * Set in Kapso dashboard when configuring webhook URL
+	 */
+	verifyToken: string;
 
-  /**
-   * Timeout for webhook processing (milliseconds)
-   * Default: 5000ms (Kapso requires response within 5s)
-   */
-  timeout?: number;
+	/**
+	 * Timeout for webhook processing (milliseconds)
+	 * Default: 5000ms (Kapso requires response within 5s)
+	 */
+	timeout?: number;
 
-  /**
-   * Enable debug logging for webhook events
-   * Default: false
-   */
-  debug?: boolean;
+	/**
+	 * Enable debug logging for webhook events
+	 * Default: false
+	 */
+	debug?: boolean;
 }
 
 /**
  * Result of webhook validation
  */
 export interface ValidationResult {
-  valid: boolean;
-  error?: string;
-  event?: WebhookEvent;
+	valid: boolean;
+	error?: string;
+	event?: WebhookEvent;
 }
 
 /**
  * Options for event parsing
  */
 export interface ParseOptions {
-  /**
-   * Strict mode - fail on unknown fields
-   * Default: false
-   */
-  strict?: boolean;
+	/**
+	 * Strict mode - fail on unknown fields
+	 * Default: false
+	 */
+	strict?: boolean;
 
-  /**
-   * Extract all events from webhook payload
-   * Default: true
-   */
-  extractAll?: boolean;
+	/**
+	 * Extract all events from webhook payload
+	 * Default: true
+	 */
+	extractAll?: boolean;
 }

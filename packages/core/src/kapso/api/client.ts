@@ -163,7 +163,7 @@ export class KapsoApiClient {
 		text: string,
 		options?: { previewUrl?: boolean; context?: string },
 	): Promise<SendMessageResponse> {
-		const textContent: TextMessage['text'] = {
+		const textContent: TextMessage["text"] = {
 			body: text,
 		};
 		if (options?.previewUrl !== undefined) {

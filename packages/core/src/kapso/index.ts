@@ -8,70 +8,63 @@
 // =============================================================================
 
 export type {
-  // Webhook event types
-  IncomingMessage,
-  MessageStatus,
-  IncomingCall,
-  WebhookEvent,
-  ParsedTextMessage,
-  ParsedMediaMessage,
-  ParsedLocationMessage,
-  ParsedInteractiveMessage,
-  ParsedCallEvent,
-  ParsedStatusUpdate,
-  ParsedWebhookEvent,
-
-  // Configuration
-  WebhookConfig,
-  ValidationResult,
-  ParseOptions,
-
-  // Handler types
-  TextMessageHandler,
-  MediaMessageHandler,
-  LocationMessageHandler,
-  InteractiveMessageHandler,
-  CallEventHandler,
-  StatusUpdateHandler,
-  UnknownEventHandler,
-  EventHandlers,
-  RouterConfig,
-  ErrorHandlerConfig,
-  WebhookHandlerConfig,
-  WebhookProcessingResult,
+	CallEventHandler,
+	ErrorHandlerConfig,
+	EventHandlers,
+	IncomingCall,
+	// Webhook event types
+	IncomingMessage,
+	InteractiveMessageHandler,
+	LocationMessageHandler,
+	MediaMessageHandler,
+	MessageStatus,
+	ParsedCallEvent,
+	ParsedInteractiveMessage,
+	ParsedLocationMessage,
+	ParsedMediaMessage,
+	ParsedStatusUpdate,
+	ParsedTextMessage,
+	ParsedWebhookEvent,
+	ParseOptions,
+	RouterConfig,
+	StatusUpdateHandler,
+	// Handler types
+	TextMessageHandler,
+	UnknownEventHandler,
+	ValidationResult,
+	// Configuration
+	WebhookConfig,
+	WebhookEvent,
+	WebhookHandlerConfig,
+	WebhookProcessingResult,
 } from "./webhook/index.js";
 
 export {
-  // Schemas
-  WebhookEventSchema,
-  IncomingMessageSchema,
-  MessageStatusSchema,
-  IncomingCallSchema,
-
-  // Validator
-  verifySignature,
-  parseWebhookEvent,
-  validateWebhook,
-  handleVerificationChallenge,
-  createWebhookValidator,
-
-  // Parser
-  extractEvents,
-  extractMessageEvents,
-  extractStatusUpdates,
-  extractCallEvents,
-  createWebhookParser,
-
-  // Router
-  createWebhookRouter,
-
-  // Error handling
-  WebhookError,
-  WebhookErrorType,
-  createErrorHandler,
-
-  // Main handler
-  createWebhookHandler,
+	createErrorHandler,
+	// Main handler
+	createWebhookHandler,
+	createWebhookParser,
+	// Router
+	createWebhookRouter,
+	createWebhookValidator,
+	extractCallEvents,
+	// Parser
+	extractEvents,
+	extractMessageEvents,
+	extractStatusUpdates,
+	handleVerificationChallenge,
+	IncomingCallSchema,
+	IncomingMessageSchema,
+	MessageStatusSchema,
+	parseWebhookEvent,
+	validateWebhook,
+	// Validator
+	verifySignature,
+	// Error handling
+	WebhookError,
+	WebhookErrorType,
+	// Schemas
+	WebhookEventSchema,
 } from "./webhook/index.js";
 
 // =============================================================================
@@ -79,37 +72,34 @@ export {
 // =============================================================================
 
 export type {
-  // Configuration
-  KapsoApiConfig,
-
-  // Message types
-  TextMessage,
-  TemplateMessage,
-  ImageMessage,
-  VideoMessage,
-  AudioMessage,
-  DocumentMessage,
-  LocationMessage,
-  InteractiveButtonsMessage,
-  InteractiveListMessage,
-  OutgoingMessage,
-
-  // API responses
-  SendMessageResponse,
-  MediaUploadResponse,
-  MediaInfoResponse,
-  ApiErrorResponse,
-
-  // Options
-  MediaUploadOptions,
-  SendMessageOptions,
+	ApiErrorResponse,
+	AudioMessage,
+	DocumentMessage,
+	ImageMessage,
+	InteractiveButtonsMessage,
+	InteractiveListMessage,
+	// Configuration
+	KapsoApiConfig,
+	LocationMessage,
+	MediaInfoResponse,
+	// Options
+	MediaUploadOptions,
+	MediaUploadResponse,
+	OutgoingMessage,
+	SendMessageOptions,
+	// API responses
+	SendMessageResponse,
+	TemplateMessage,
+	// Message types
+	TextMessage,
+	VideoMessage,
 } from "./api/index.js";
 
 export {
-  // Client
-  createKapsoClient,
-  KapsoApiClient,
-  KapsoApiError,
+	// Client
+	createKapsoClient,
+	KapsoApiClient,
+	KapsoApiError,
 } from "./api/index.js";
 
 // =============================================================================
@@ -117,13 +107,13 @@ export {
 // =============================================================================
 
 export type {
-  ProductionHandleOptions,
-  ProductionHandleResult,
+	ProductionHandleOptions,
+	ProductionHandleResult,
 } from "../agent/handlers/production.js";
 
 export {
-  handleProductionMessage,
-  createProductionTextHandler,
+	createProductionTextHandler,
+	handleProductionMessage,
 } from "../agent/handlers/production.js";
 
 // =============================================================================
@@ -131,13 +121,13 @@ export {
 // =============================================================================
 
 export type {
-  KapsoIntegrationConfig,
-  KapsoIntegration,
+	KapsoIntegration,
+	KapsoIntegrationConfig,
 } from "./integration.js";
 
 export {
-  createKapsoIntegration,
-  FrameworkHandlers,
+	createKapsoIntegration,
+	FrameworkHandlers,
 } from "./integration.js";
 
 // =============================================================================
@@ -145,15 +135,15 @@ export {
 // =============================================================================
 
 export type {
-  WindowEntry,
-  WindowStatus,
-  WindowStorage,
-  WindowTrackerConfig,
-  WindowTracker,
+	WindowEntry,
+	WindowStatus,
+	WindowStorage,
+	WindowTracker,
+	WindowTrackerConfig,
 } from "./window-tracker.js";
 
 export {
-  InMemoryWindowStorage,
-  createWindowTracker,
-  getDefaultWindowTracker,
+	createWindowTracker,
+	getDefaultWindowTracker,
+	InMemoryWindowStorage,
 } from "./window-tracker.js";

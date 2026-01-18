@@ -4,8 +4,8 @@
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { WebhookConfig, ValidationResult } from "./types.js";
-import { WebhookEventSchema, type WebhookEvent } from "./types.js";
+import type { ValidationResult, WebhookConfig } from "./types.js";
+import { type WebhookEvent, WebhookEventSchema } from "./types.js";
 
 /**
  * Verify webhook signature using HMAC SHA-256
@@ -22,43 +22,43 @@ import { WebhookEventSchema, type WebhookEvent } from "./types.js";
  * const valid = verifySignature(signature, body, config.secret);
  */
 export function verifySignature(
-  signature: string | null | undefined,
-  body: string | Buffer,
-  secret: string
+	signature: string | null | undefined,
+	body: string | Buffer,
+	secret: string,
 ): boolean {
-  if (!signature) {
-    return false;
-  }
+	if (!signature) {
+		return false;
+	}
 
-  // Extract hash from "sha256=<hash>" format
-  const parts = signature.split("=");
-  if (parts.length !== 2 || parts[0] !== "sha256") {
-    return false;
-  }
+	// Extract hash from "sha256=<hash>" format
+	const parts = signature.split("=");
+	if (parts.length !== 2 || parts[0] !== "sha256") {
+		return false;
+	}
 
-  const expectedHash = parts[1];
-  if (!expectedHash) {
-    return false;
-  }
+	const expectedHash = parts[1];
+	if (!expectedHash) {
+		return false;
+	}
 
-  // Compute HMAC SHA-256
-  const hmac = createHmac("sha256", secret);
-  hmac.update(body);
-  const computedHash = hmac.digest("hex");
+	// Compute HMAC SHA-256
+	const hmac = createHmac("sha256", secret);
+	hmac.update(body);
+	const computedHash = hmac.digest("hex");
 
-  // Timing-safe comparison to prevent timing attacks
-  try {
-    const expectedBuffer = Buffer.from(expectedHash, "hex");
-    const computedBuffer = Buffer.from(computedHash, "hex");
+	// Timing-safe comparison to prevent timing attacks
+	try {
+		const expectedBuffer = Buffer.from(expectedHash, "hex");
+		const computedBuffer = Buffer.from(computedHash, "hex");
 
-    if (expectedBuffer.length !== computedBuffer.length) {
-      return false;
-    }
+		if (expectedBuffer.length !== computedBuffer.length) {
+			return false;
+		}
 
-    return timingSafeEqual(expectedBuffer, computedBuffer);
-  } catch {
-    return false;
-  }
+		return timingSafeEqual(expectedBuffer, computedBuffer);
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -68,12 +68,12 @@ export function verifySignature(
  * @returns Validated WebhookEvent or null if invalid
  */
 export function parseWebhookEvent(body: string): WebhookEvent | null {
-  try {
-    const data = JSON.parse(body);
-    return WebhookEventSchema.parse(data);
-  } catch {
-    return null;
-  }
+	try {
+		const data = JSON.parse(body);
+		return WebhookEventSchema.parse(data);
+	} catch {
+		return null;
+	}
 }
 
 /**
@@ -98,31 +98,31 @@ export function parseWebhookEvent(body: string): WebhookEvent | null {
  * // Process result.event
  */
 export function validateWebhook(
-  signature: string | null | undefined,
-  body: string,
-  config: WebhookConfig
+	signature: string | null | undefined,
+	body: string,
+	config: WebhookConfig,
 ): ValidationResult {
-  // Verify signature
-  if (!verifySignature(signature, body, config.secret)) {
-    return {
-      valid: false,
-      error: "Invalid webhook signature",
-    };
-  }
+	// Verify signature
+	if (!verifySignature(signature, body, config.secret)) {
+		return {
+			error: "Invalid webhook signature",
+			valid: false,
+		};
+	}
 
-  // Parse and validate event structure
-  const event = parseWebhookEvent(body);
-  if (!event) {
-    return {
-      valid: false,
-      error: "Invalid webhook payload structure",
-    };
-  }
+	// Parse and validate event structure
+	const event = parseWebhookEvent(body);
+	if (!event) {
+		return {
+			error: "Invalid webhook payload structure",
+			valid: false,
+		};
+	}
 
-  return {
-    valid: true,
-    event,
-  };
+	return {
+		event,
+		valid: true,
+	};
 }
 
 /**
@@ -139,63 +139,71 @@ export function validateWebhook(
  * const response = handleVerificationChallenge(url.searchParams, config.verifyToken);
  */
 export function handleVerificationChallenge(
-  queryParams: URLSearchParams,
-  verifyToken: string
+	queryParams: URLSearchParams,
+	verifyToken: string,
 ): Response {
-  const mode = queryParams.get("hub.mode");
-  const token = queryParams.get("hub.verify_token");
-  const challenge = queryParams.get("hub.challenge");
+	const mode = queryParams.get("hub.mode");
+	const token = queryParams.get("hub.verify_token");
+	const challenge = queryParams.get("hub.challenge");
 
-  if (mode === "subscribe" && token === verifyToken && challenge) {
-    // Return challenge to complete verification
-    return new Response(challenge, {
-      status: 200,
-      headers: { "Content-Type": "text/plain" },
-    });
-  }
+	if (mode === "subscribe" && token === verifyToken && challenge) {
+		// Return challenge to complete verification
+		return new Response(challenge, {
+			headers: { "Content-Type": "text/plain" },
+			status: 200,
+		});
+	}
 
-  // Invalid verification request
-  return new Response("Forbidden", { status: 403 });
+	// Invalid verification request
+	return new Response("Forbidden", { status: 403 });
 }
 
 /**
  * Create webhook validator instance with configuration
  */
 export class WebhookValidator {
-  constructor(private config: WebhookConfig) {}
+	constructor(private config: WebhookConfig) {}
 
-  /**
-   * Verify webhook signature
-   */
-  verifySignature(signature: string | null | undefined, body: string | Buffer): boolean {
-    return verifySignature(signature, body, this.config.secret);
-  }
+	/**
+	 * Verify webhook signature
+	 */
+	verifySignature(
+		signature: string | null | undefined,
+		body: string | Buffer,
+	): boolean {
+		return verifySignature(signature, body, this.config.secret);
+	}
 
-  /**
-   * Parse webhook event
-   */
-  parseEvent(body: string): WebhookEvent | null {
-    return parseWebhookEvent(body);
-  }
+	/**
+	 * Parse webhook event
+	 */
+	parseEvent(body: string): WebhookEvent | null {
+		return parseWebhookEvent(body);
+	}
 
-  /**
-   * Validate webhook (signature + payload)
-   */
-  validate(signature: string | null | undefined, body: string): ValidationResult {
-    return validateWebhook(signature, body, this.config);
-  }
+	/**
+	 * Validate webhook (signature + payload)
+	 */
+	validate(
+		signature: string | null | undefined,
+		body: string,
+	): ValidationResult {
+		return validateWebhook(signature, body, this.config);
+	}
 
-  /**
-   * Handle verification challenge
-   */
-  handleChallenge(queryParams: URLSearchParams): Response {
-    return handleVerificationChallenge(queryParams, this.config.verifyToken);
-  }
+	/**
+	 * Handle verification challenge
+	 */
+	handleChallenge(queryParams: URLSearchParams): Response {
+		return handleVerificationChallenge(queryParams, this.config.verifyToken);
+	}
 }
 
 /**
  * Create webhook validator
  */
-export function createWebhookValidator(config: WebhookConfig): WebhookValidator {
-  return new WebhookValidator(config);
+export function createWebhookValidator(
+	config: WebhookConfig,
+): WebhookValidator {
+	return new WebhookValidator(config);
 }

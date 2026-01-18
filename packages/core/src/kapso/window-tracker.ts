@@ -14,127 +14,127 @@
  * Window entry for a conversation
  */
 export interface WindowEntry {
-  /**
-   * User's WhatsApp ID
-   */
-  userId: string;
+	/**
+	 * User's WhatsApp ID
+	 */
+	userId: string;
 
-  /**
-   * Timestamp when the window opened (first/last user message)
-   */
-  openedAt: Date;
+	/**
+	 * Timestamp when the window opened (first/last user message)
+	 */
+	openedAt: Date;
 
-  /**
-   * Timestamp when the window expires
-   */
-  expiresAt: Date;
+	/**
+	 * Timestamp when the window expires
+	 */
+	expiresAt: Date;
 
-  /**
-   * Count of user messages in this window
-   */
-  messageCount: number;
+	/**
+	 * Count of user messages in this window
+	 */
+	messageCount: number;
 
-  /**
-   * Last message ID from user
-   */
-  lastMessageId?: string;
+	/**
+	 * Last message ID from user
+	 */
+	lastMessageId?: string;
 
-  /**
-   * Tenant ID for multi-tenant deployments
-   */
-  tenantId?: string;
+	/**
+	 * Tenant ID for multi-tenant deployments
+	 */
+	tenantId?: string;
 }
 
 /**
  * Window status result
  */
 export interface WindowStatus {
-  /**
-   * Whether the conversation window is currently open
-   */
-  isOpen: boolean;
+	/**
+	 * Whether the conversation window is currently open
+	 */
+	isOpen: boolean;
 
-  /**
-   * Time remaining in milliseconds (0 if closed)
-   */
-  remainingMs: number;
+	/**
+	 * Time remaining in milliseconds (0 if closed)
+	 */
+	remainingMs: number;
 
-  /**
-   * Time remaining as human-readable string
-   */
-  remainingFormatted: string;
+	/**
+	 * Time remaining as human-readable string
+	 */
+	remainingFormatted: string;
 
-  /**
-   * Window entry details (if exists)
-   */
-  entry?: WindowEntry;
+	/**
+	 * Window entry details (if exists)
+	 */
+	entry?: WindowEntry;
 }
 
 /**
  * Storage adapter interface for window persistence
  */
 export interface WindowStorage {
-  get(key: string): Promise<WindowEntry | undefined>;
-  set(key: string, entry: WindowEntry): Promise<void>;
-  delete(key: string): Promise<void>;
-  list(): Promise<WindowEntry[]>;
-  clear(): Promise<void>;
+	get(key: string): Promise<WindowEntry | undefined>;
+	set(key: string, entry: WindowEntry): Promise<void>;
+	delete(key: string): Promise<void>;
+	list(): Promise<WindowEntry[]>;
+	clear(): Promise<void>;
 }
 
 /**
  * In-memory storage implementation
  */
 export class InMemoryWindowStorage implements WindowStorage {
-  private windows = new Map<string, WindowEntry>();
+	private windows = new Map<string, WindowEntry>();
 
-  async get(key: string): Promise<WindowEntry | undefined> {
-    return this.windows.get(key);
-  }
+	async get(key: string): Promise<WindowEntry | undefined> {
+		return this.windows.get(key);
+	}
 
-  async set(key: string, entry: WindowEntry): Promise<void> {
-    this.windows.set(key, entry);
-  }
+	async set(key: string, entry: WindowEntry): Promise<void> {
+		this.windows.set(key, entry);
+	}
 
-  async delete(key: string): Promise<void> {
-    this.windows.delete(key);
-  }
+	async delete(key: string): Promise<void> {
+		this.windows.delete(key);
+	}
 
-  async list(): Promise<WindowEntry[]> {
-    return Array.from(this.windows.values());
-  }
+	async list(): Promise<WindowEntry[]> {
+		return Array.from(this.windows.values());
+	}
 
-  async clear(): Promise<void> {
-    this.windows.clear();
-  }
+	async clear(): Promise<void> {
+		this.windows.clear();
+	}
 }
 
 /**
  * Window tracker configuration
  */
 export interface WindowTrackerConfig {
-  /**
-   * Window duration in milliseconds
-   * Default: 24 hours (86400000ms)
-   */
-  windowDurationMs?: number;
+	/**
+	 * Window duration in milliseconds
+	 * Default: 24 hours (86400000ms)
+	 */
+	windowDurationMs?: number;
 
-  /**
-   * Custom storage adapter
-   * Default: InMemoryWindowStorage
-   */
-  storage?: WindowStorage;
+	/**
+	 * Custom storage adapter
+	 * Default: InMemoryWindowStorage
+	 */
+	storage?: WindowStorage;
 
-  /**
-   * Auto-cleanup expired windows on operations
-   * Default: true
-   */
-  autoCleanup?: boolean;
+	/**
+	 * Auto-cleanup expired windows on operations
+	 * Default: true
+	 */
+	autoCleanup?: boolean;
 
-  /**
-   * Cleanup interval in milliseconds (0 to disable periodic cleanup)
-   * Default: 3600000 (1 hour)
-   */
-  cleanupIntervalMs?: number;
+	/**
+	 * Cleanup interval in milliseconds (0 to disable periodic cleanup)
+	 * Default: 3600000 (1 hour)
+	 */
+	cleanupIntervalMs?: number;
 }
 
 /**
@@ -161,227 +161,235 @@ export interface WindowTrackerConfig {
  * }
  */
 export interface WindowTracker {
-  /**
-   * Record a user message and update the window
-   */
-  onUserMessage(params: {
-    userId: string;
-    messageId?: string;
-    tenantId?: string;
-  }): Promise<WindowEntry>;
+	/**
+	 * Record a user message and update the window
+	 */
+	onUserMessage(params: {
+		userId: string;
+		messageId?: string;
+		tenantId?: string;
+	}): Promise<WindowEntry>;
 
-  /**
-   * Get the window status for a user
-   */
-  getStatus(userId: string, tenantId?: string): Promise<WindowStatus>;
+	/**
+	 * Get the window status for a user
+	 */
+	getStatus(userId: string, tenantId?: string): Promise<WindowStatus>;
 
-  /**
-   * Check if window is open for a user
-   */
-  isOpen(userId: string, tenantId?: string): Promise<boolean>;
+	/**
+	 * Check if window is open for a user
+	 */
+	isOpen(userId: string, tenantId?: string): Promise<boolean>;
 
-  /**
-   * Get time remaining in the window (ms)
-   */
-  getRemainingTime(userId: string, tenantId?: string): Promise<number>;
+	/**
+	 * Get time remaining in the window (ms)
+	 */
+	getRemainingTime(userId: string, tenantId?: string): Promise<number>;
 
-  /**
-   * Close a window manually
-   */
-  closeWindow(userId: string, tenantId?: string): Promise<void>;
+	/**
+	 * Close a window manually
+	 */
+	closeWindow(userId: string, tenantId?: string): Promise<void>;
 
-  /**
-   * List all active windows
-   */
-  listActiveWindows(): Promise<WindowEntry[]>;
+	/**
+	 * List all active windows
+	 */
+	listActiveWindows(): Promise<WindowEntry[]>;
 
-  /**
-   * Cleanup expired windows
-   */
-  cleanupExpired(): Promise<number>;
+	/**
+	 * Cleanup expired windows
+	 */
+	cleanupExpired(): Promise<number>;
 
-  /**
-   * Clear all windows
-   */
-  clearAll(): Promise<void>;
+	/**
+	 * Clear all windows
+	 */
+	clearAll(): Promise<void>;
 
-  /**
-   * Stop the tracker (cleanup interval)
-   */
-  stop(): void;
+	/**
+	 * Stop the tracker (cleanup interval)
+	 */
+	stop(): void;
 }
 
 /**
  * Generate storage key for a user
  */
 function getKey(userId: string, tenantId?: string): string {
-  return tenantId ? `${tenantId}:${userId}` : userId;
+	return tenantId ? `${tenantId}:${userId}` : userId;
 }
 
 /**
  * Format milliseconds as human-readable duration
  */
 function formatDuration(ms: number): string {
-  if (ms <= 0) return "0m";
+	if (ms <= 0) return "0m";
 
-  const hours = Math.floor(ms / 3600000);
-  const minutes = Math.floor((ms % 3600000) / 60000);
+	const hours = Math.floor(ms / 3600000);
+	const minutes = Math.floor((ms % 3600000) / 60000);
 
-  if (hours > 0) {
-    return `${hours}h ${minutes}m`;
-  }
-  return `${minutes}m`;
+	if (hours > 0) {
+		return `${hours}h ${minutes}m`;
+	}
+	return `${minutes}m`;
 }
 
 /**
  * Create a conversation window tracker
  */
-export function createWindowTracker(config: WindowTrackerConfig = {}): WindowTracker {
-  const {
-    windowDurationMs = 24 * 60 * 60 * 1000, // 24 hours
-    storage = new InMemoryWindowStorage(),
-    autoCleanup = true,
-    cleanupIntervalMs = 60 * 60 * 1000, // 1 hour
-  } = config;
+export function createWindowTracker(
+	config: WindowTrackerConfig = {},
+): WindowTracker {
+	const {
+		windowDurationMs = 24 * 60 * 60 * 1000, // 24 hours
+		storage = new InMemoryWindowStorage(),
+		autoCleanup = true,
+		cleanupIntervalMs = 60 * 60 * 1000, // 1 hour
+	} = config;
 
-  let cleanupInterval: ReturnType<typeof setInterval> | null = null;
+	let cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
-  // Start periodic cleanup if configured
-  if (cleanupIntervalMs > 0) {
-    cleanupInterval = setInterval(async () => {
-      await cleanupExpired();
-    }, cleanupIntervalMs);
+	// Start periodic cleanup if configured
+	if (cleanupIntervalMs > 0) {
+		cleanupInterval = setInterval(async () => {
+			await cleanupExpired();
+		}, cleanupIntervalMs);
 
-    // Don't block process exit
-    if (cleanupInterval.unref) {
-      cleanupInterval.unref();
-    }
-  }
+		// Don't block process exit
+		if (cleanupInterval.unref) {
+			cleanupInterval.unref();
+		}
+	}
 
-  async function cleanupExpired(): Promise<number> {
-    const now = new Date();
-    const entries = await storage.list();
-    let cleaned = 0;
+	async function cleanupExpired(): Promise<number> {
+		const now = new Date();
+		const entries = await storage.list();
+		let cleaned = 0;
 
-    for (const entry of entries) {
-      if (entry.expiresAt <= now) {
-        await storage.delete(getKey(entry.userId, entry.tenantId));
-        cleaned++;
-      }
-    }
+		for (const entry of entries) {
+			if (entry.expiresAt <= now) {
+				await storage.delete(getKey(entry.userId, entry.tenantId));
+				cleaned++;
+			}
+		}
 
-    return cleaned;
-  }
+		return cleaned;
+	}
 
-  async function onUserMessage(params: {
-    userId: string;
-    messageId?: string;
-    tenantId?: string;
-  }): Promise<WindowEntry> {
-    const { userId, messageId, tenantId } = params;
-    const key = getKey(userId, tenantId);
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + windowDurationMs);
+	async function onUserMessage(params: {
+		userId: string;
+		messageId?: string;
+		tenantId?: string;
+	}): Promise<WindowEntry> {
+		const { userId, messageId, tenantId } = params;
+		const key = getKey(userId, tenantId);
+		const now = new Date();
+		const expiresAt = new Date(now.getTime() + windowDurationMs);
 
-    // Get existing entry
-    const existing = await storage.get(key);
+		// Get existing entry
+		const existing = await storage.get(key);
 
-    const entry: WindowEntry = {
-      userId,
-      openedAt: existing?.openedAt ?? now,
-      expiresAt,
-      messageCount: (existing?.messageCount ?? 0) + 1,
-    };
-    if (messageId !== undefined) {
-      entry.lastMessageId = messageId;
-    }
-    if (tenantId !== undefined) {
-      entry.tenantId = tenantId;
-    }
+		const entry: WindowEntry = {
+			expiresAt,
+			messageCount: (existing?.messageCount ?? 0) + 1,
+			openedAt: existing?.openedAt ?? now,
+			userId,
+		};
+		if (messageId !== undefined) {
+			entry.lastMessageId = messageId;
+		}
+		if (tenantId !== undefined) {
+			entry.tenantId = tenantId;
+		}
 
-    await storage.set(key, entry);
+		await storage.set(key, entry);
 
-    // Auto-cleanup on writes if enabled
-    if (autoCleanup) {
-      // Non-blocking cleanup
-      cleanupExpired().catch(() => {
-        // Ignore cleanup errors
-      });
-    }
+		// Auto-cleanup on writes if enabled
+		if (autoCleanup) {
+			// Non-blocking cleanup
+			cleanupExpired().catch(() => {
+				// Ignore cleanup errors
+			});
+		}
 
-    return entry;
-  }
+		return entry;
+	}
 
-  async function getStatus(userId: string, tenantId?: string): Promise<WindowStatus> {
-    const key = getKey(userId, tenantId);
-    const entry = await storage.get(key);
-    const now = new Date();
+	async function getStatus(
+		userId: string,
+		tenantId?: string,
+	): Promise<WindowStatus> {
+		const key = getKey(userId, tenantId);
+		const entry = await storage.get(key);
+		const now = new Date();
 
-    if (!entry) {
-      return {
-        isOpen: false,
-        remainingMs: 0,
-        remainingFormatted: "0m",
-      };
-    }
+		if (!entry) {
+			return {
+				isOpen: false,
+				remainingFormatted: "0m",
+				remainingMs: 0,
+			};
+		}
 
-    const remainingMs = Math.max(0, entry.expiresAt.getTime() - now.getTime());
-    const isOpen = remainingMs > 0;
+		const remainingMs = Math.max(0, entry.expiresAt.getTime() - now.getTime());
+		const isOpen = remainingMs > 0;
 
-    const status: WindowStatus = {
-      isOpen,
-      remainingMs,
-      remainingFormatted: formatDuration(remainingMs),
-    };
-    if (isOpen) {
-      status.entry = entry;
-    }
-    return status;
-  }
+		const status: WindowStatus = {
+			isOpen,
+			remainingFormatted: formatDuration(remainingMs),
+			remainingMs,
+		};
+		if (isOpen) {
+			status.entry = entry;
+		}
+		return status;
+	}
 
-  async function isOpen(userId: string, tenantId?: string): Promise<boolean> {
-    const status = await getStatus(userId, tenantId);
-    return status.isOpen;
-  }
+	async function isOpen(userId: string, tenantId?: string): Promise<boolean> {
+		const status = await getStatus(userId, tenantId);
+		return status.isOpen;
+	}
 
-  async function getRemainingTime(userId: string, tenantId?: string): Promise<number> {
-    const status = await getStatus(userId, tenantId);
-    return status.remainingMs;
-  }
+	async function getRemainingTime(
+		userId: string,
+		tenantId?: string,
+	): Promise<number> {
+		const status = await getStatus(userId, tenantId);
+		return status.remainingMs;
+	}
 
-  async function closeWindow(userId: string, tenantId?: string): Promise<void> {
-    const key = getKey(userId, tenantId);
-    await storage.delete(key);
-  }
+	async function closeWindow(userId: string, tenantId?: string): Promise<void> {
+		const key = getKey(userId, tenantId);
+		await storage.delete(key);
+	}
 
-  async function listActiveWindows(): Promise<WindowEntry[]> {
-    const now = new Date();
-    const entries = await storage.list();
-    return entries.filter((entry) => entry.expiresAt > now);
-  }
+	async function listActiveWindows(): Promise<WindowEntry[]> {
+		const now = new Date();
+		const entries = await storage.list();
+		return entries.filter((entry) => entry.expiresAt > now);
+	}
 
-  async function clearAll(): Promise<void> {
-    await storage.clear();
-  }
+	async function clearAll(): Promise<void> {
+		await storage.clear();
+	}
 
-  function stop(): void {
-    if (cleanupInterval) {
-      clearInterval(cleanupInterval);
-      cleanupInterval = null;
-    }
-  }
+	function stop(): void {
+		if (cleanupInterval) {
+			clearInterval(cleanupInterval);
+			cleanupInterval = null;
+		}
+	}
 
-  return {
-    onUserMessage,
-    getStatus,
-    isOpen,
-    getRemainingTime,
-    closeWindow,
-    listActiveWindows,
-    cleanupExpired,
-    clearAll,
-    stop,
-  };
+	return {
+		cleanupExpired,
+		clearAll,
+		closeWindow,
+		getRemainingTime,
+		getStatus,
+		isOpen,
+		listActiveWindows,
+		onUserMessage,
+		stop,
+	};
 }
 
 /**
@@ -393,8 +401,8 @@ let defaultTracker: WindowTracker | null = null;
  * Get or create default window tracker
  */
 export function getDefaultWindowTracker(): WindowTracker {
-  if (!defaultTracker) {
-    defaultTracker = createWindowTracker();
-  }
-  return defaultTracker;
+	if (!defaultTracker) {
+		defaultTracker = createWindowTracker();
+	}
+	return defaultTracker;
 }

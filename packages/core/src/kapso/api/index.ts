@@ -8,31 +8,28 @@
 // =============================================================================
 
 export type {
-  // Configuration
-  KapsoApiConfig,
-
-  // Message types
-  TextMessage,
-  TemplateMessage,
-  ImageMessage,
-  VideoMessage,
-  AudioMessage,
-  DocumentMessage,
-  LocationMessage,
-  InteractiveButtonsMessage,
-  InteractiveListMessage,
-  OutgoingMessage,
-
-  // API responses
-  SendMessageResponse,
-  MediaUploadResponse,
-  MediaInfoResponse,
-  ApiErrorResponse,
-
-  // Helper types
-  MediaUploadOptions,
-  SendMessageOptions,
-  MessageBuilder,
+	ApiErrorResponse,
+	AudioMessage,
+	DocumentMessage,
+	ImageMessage,
+	InteractiveButtonsMessage,
+	InteractiveListMessage,
+	// Configuration
+	KapsoApiConfig,
+	LocationMessage,
+	MediaInfoResponse,
+	// Helper types
+	MediaUploadOptions,
+	MediaUploadResponse,
+	MessageBuilder,
+	OutgoingMessage,
+	SendMessageOptions,
+	// API responses
+	SendMessageResponse,
+	TemplateMessage,
+	// Message types
+	TextMessage,
+	VideoMessage,
 } from "./types.js";
 
 // =============================================================================
@@ -40,7 +37,7 @@ export type {
 // =============================================================================
 
 export {
-  KapsoApiClient,
-  KapsoApiError,
-  createKapsoClient,
+	createKapsoClient,
+	KapsoApiClient,
+	KapsoApiError,
 } from "./client.js";

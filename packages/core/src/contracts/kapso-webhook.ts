@@ -10,15 +10,15 @@ import { z } from "zod";
 // =============================================================================
 
 export const WebhookMetadataSchema = z.object({
-  display_phone_number: z.string(),
-  phone_number_id: z.string(),
+	display_phone_number: z.string(),
+	phone_number_id: z.string(),
 });
 
 export const WebhookContactSchema = z.object({
-  wa_id: z.string(),
-  profile: z.object({
-    name: z.string(),
-  }),
+	profile: z.object({
+		name: z.string(),
+	}),
+	wa_id: z.string(),
 });
 
 // =============================================================================
@@ -26,91 +26,101 @@ export const WebhookContactSchema = z.object({
 // =============================================================================
 
 export const TextMessageSchema = z.object({
-  type: z.literal("text"),
-  text: z.object({
-    body: z.string(),
-  }),
+	text: z.object({
+		body: z.string(),
+	}),
+	type: z.literal("text"),
 });
 
 export const ImageMessageSchema = z.object({
-  type: z.literal("image"),
-  image: z.object({
-    id: z.string(),
-    mime_type: z.string(),
-    sha256: z.string(),
-    caption: z.string().optional(),
-  }),
+	image: z.object({
+		caption: z.string().optional(),
+		id: z.string(),
+		mime_type: z.string(),
+		sha256: z.string(),
+	}),
+	type: z.literal("image"),
 });
 
 export const VideoMessageSchema = z.object({
-  type: z.literal("video"),
-  video: z.object({
-    id: z.string(),
-    mime_type: z.string(),
-    sha256: z.string(),
-    caption: z.string().optional(),
-  }),
+	type: z.literal("video"),
+	video: z.object({
+		caption: z.string().optional(),
+		id: z.string(),
+		mime_type: z.string(),
+		sha256: z.string(),
+	}),
 });
 
 export const AudioMessageSchema = z.object({
-  type: z.literal("audio"),
-  audio: z.object({
-    id: z.string(),
-    mime_type: z.string(),
-    sha256: z.string(),
-    voice: z.boolean().optional(),
-  }),
+	audio: z.object({
+		id: z.string(),
+		mime_type: z.string(),
+		sha256: z.string(),
+		voice: z.boolean().optional(),
+	}),
+	type: z.literal("audio"),
 });
 
 export const DocumentMessageSchema = z.object({
-  type: z.literal("document"),
-  document: z.object({
-    id: z.string(),
-    mime_type: z.string(),
-    sha256: z.string(),
-    filename: z.string().optional(),
-    caption: z.string().optional(),
-  }),
+	document: z.object({
+		caption: z.string().optional(),
+		filename: z.string().optional(),
+		id: z.string(),
+		mime_type: z.string(),
+		sha256: z.string(),
+	}),
+	type: z.literal("document"),
 });
 
 export const StickerMessageSchema = z.object({
-  type: z.literal("sticker"),
-  sticker: z.object({
-    id: z.string(),
-    mime_type: z.string(),
-    sha256: z.string(),
-    animated: z.boolean().optional(),
-  }),
+	sticker: z.object({
+		animated: z.boolean().optional(),
+		id: z.string(),
+		mime_type: z.string(),
+		sha256: z.string(),
+	}),
+	type: z.literal("sticker"),
 });
 
 export const LocationMessageSchema = z.object({
-  type: z.literal("location"),
-  location: z.object({
-    latitude: z.number(),
-    longitude: z.number(),
-    name: z.string().optional(),
-    address: z.string().optional(),
-  }),
+	location: z.object({
+		address: z.string().optional(),
+		latitude: z.number(),
+		longitude: z.number(),
+		name: z.string().optional(),
+	}),
+	type: z.literal("location"),
 });
 
 export const ContactsMessageSchema = z.object({
-  type: z.literal("contacts"),
-  contacts: z.array(z.object({
-    name: z.object({
-      formatted_name: z.string(),
-      first_name: z.string().optional(),
-      last_name: z.string().optional(),
-    }),
-    phones: z.array(z.object({
-      phone: z.string(),
-      type: z.string().optional(),
-      wa_id: z.string().optional(),
-    })).optional(),
-    emails: z.array(z.object({
-      email: z.string(),
-      type: z.string().optional(),
-    })).optional(),
-  })),
+	contacts: z.array(
+		z.object({
+			emails: z
+				.array(
+					z.object({
+						email: z.string(),
+						type: z.string().optional(),
+					}),
+				)
+				.optional(),
+			name: z.object({
+				first_name: z.string().optional(),
+				formatted_name: z.string(),
+				last_name: z.string().optional(),
+			}),
+			phones: z
+				.array(
+					z.object({
+						phone: z.string(),
+						type: z.string().optional(),
+						wa_id: z.string().optional(),
+					}),
+				)
+				.optional(),
+		}),
+	),
+	type: z.literal("contacts"),
 });
 
 // =============================================================================
@@ -118,44 +128,44 @@ export const ContactsMessageSchema = z.object({
 // =============================================================================
 
 export const InteractiveButtonReplySchema = z.object({
-  type: z.literal("interactive"),
-  interactive: z.object({
-    type: z.literal("button_reply"),
-    button_reply: z.object({
-      id: z.string(),
-      title: z.string(),
-    }),
-  }),
+	interactive: z.object({
+		button_reply: z.object({
+			id: z.string(),
+			title: z.string(),
+		}),
+		type: z.literal("button_reply"),
+	}),
+	type: z.literal("interactive"),
 });
 
 export const InteractiveListReplySchema = z.object({
-  type: z.literal("interactive"),
-  interactive: z.object({
-    type: z.literal("list_reply"),
-    list_reply: z.object({
-      id: z.string(),
-      title: z.string(),
-      description: z.string().optional(),
-    }),
-  }),
+	interactive: z.object({
+		list_reply: z.object({
+			description: z.string().optional(),
+			id: z.string(),
+			title: z.string(),
+		}),
+		type: z.literal("list_reply"),
+	}),
+	type: z.literal("interactive"),
 });
 
 export const InteractiveFlowReplySchema = z.object({
-  type: z.literal("interactive"),
-  interactive: z.object({
-    type: z.literal("nfm_reply"),
-    nfm_reply: z.object({
-      response_json: z.string(),
-      body: z.string().optional(),
-      name: z.string().optional(),
-    }),
-  }),
+	interactive: z.object({
+		nfm_reply: z.object({
+			body: z.string().optional(),
+			name: z.string().optional(),
+			response_json: z.string(),
+		}),
+		type: z.literal("nfm_reply"),
+	}),
+	type: z.literal("interactive"),
 });
 
 export const InteractiveMessageSchema = z.union([
-  InteractiveButtonReplySchema,
-  InteractiveListReplySchema,
-  InteractiveFlowReplySchema,
+	InteractiveButtonReplySchema,
+	InteractiveListReplySchema,
+	InteractiveFlowReplySchema,
 ]);
 
 // =============================================================================
@@ -163,26 +173,30 @@ export const InteractiveMessageSchema = z.union([
 // =============================================================================
 
 export const MessageContentSchema = z.union([
-  TextMessageSchema,
-  ImageMessageSchema,
-  VideoMessageSchema,
-  AudioMessageSchema,
-  DocumentMessageSchema,
-  StickerMessageSchema,
-  LocationMessageSchema,
-  ContactsMessageSchema,
-  InteractiveMessageSchema,
+	TextMessageSchema,
+	ImageMessageSchema,
+	VideoMessageSchema,
+	AudioMessageSchema,
+	DocumentMessageSchema,
+	StickerMessageSchema,
+	LocationMessageSchema,
+	ContactsMessageSchema,
+	InteractiveMessageSchema,
 ]);
 
-export const IncomingMessageSchema = z.object({
-  id: z.string(),
-  from: z.string(), // wa_id
-  timestamp: z.string(),
-  context: z.object({
-    from: z.string(),
-    id: z.string(),
-  }).optional(), // Reply context
-}).and(MessageContentSchema);
+export const IncomingMessageSchema = z
+	.object({
+		context: z
+			.object({
+				from: z.string(),
+				id: z.string(),
+			})
+			.optional(), // Reply context
+		from: z.string(), // wa_id
+		id: z.string(),
+		timestamp: z.string(),
+	})
+	.and(MessageContentSchema);
 
 export type IncomingMessage = z.infer<typeof IncomingMessageSchema>;
 
@@ -191,30 +205,44 @@ export type IncomingMessage = z.infer<typeof IncomingMessageSchema>;
 // =============================================================================
 
 export const MessageStatusSchema = z.object({
-  id: z.string(),
-  status: z.enum(["sent", "delivered", "read", "failed"]),
-  timestamp: z.string(),
-  recipient_id: z.string(),
-  conversation: z.object({
-    id: z.string(),
-    origin: z.object({
-      type: z.enum(["user_initiated", "business_initiated", "referral_conversion"]),
-    }),
-    expiration_timestamp: z.string().optional(),
-  }).optional(),
-  pricing: z.object({
-    billable: z.boolean(),
-    pricing_model: z.string(),
-    category: z.string(),
-  }).optional(),
-  errors: z.array(z.object({
-    code: z.number(),
-    title: z.string(),
-    message: z.string().optional(),
-    error_data: z.object({
-      details: z.string(),
-    }).optional(),
-  })).optional(),
+	conversation: z
+		.object({
+			expiration_timestamp: z.string().optional(),
+			id: z.string(),
+			origin: z.object({
+				type: z.enum([
+					"user_initiated",
+					"business_initiated",
+					"referral_conversion",
+				]),
+			}),
+		})
+		.optional(),
+	errors: z
+		.array(
+			z.object({
+				code: z.number(),
+				error_data: z
+					.object({
+						details: z.string(),
+					})
+					.optional(),
+				message: z.string().optional(),
+				title: z.string(),
+			}),
+		)
+		.optional(),
+	id: z.string(),
+	pricing: z
+		.object({
+			billable: z.boolean(),
+			category: z.string(),
+			pricing_model: z.string(),
+		})
+		.optional(),
+	recipient_id: z.string(),
+	status: z.enum(["sent", "delivered", "read", "failed"]),
+	timestamp: z.string(),
 });
 
 export type MessageStatus = z.infer<typeof MessageStatusSchema>;
@@ -224,17 +252,17 @@ export type MessageStatus = z.infer<typeof MessageStatusSchema>;
 // =============================================================================
 
 export const IncomingCallSchema = z.object({
-  id: z.string(),
-  from: z.string(),
-  timestamp: z.string(),
-  type: z.literal("voice"),
-  call: z.object({
-    call_id: z.string(),
-    status: z.enum(["ringing", "connected", "ended"]),
-    direction: z.enum(["inbound", "outbound"]),
-    duration: z.number().optional(),
-    end_reason: z.string().optional(),
-  }),
+	call: z.object({
+		call_id: z.string(),
+		direction: z.enum(["inbound", "outbound"]),
+		duration: z.number().optional(),
+		end_reason: z.string().optional(),
+		status: z.enum(["ringing", "connected", "ended"]),
+	}),
+	from: z.string(),
+	id: z.string(),
+	timestamp: z.string(),
+	type: z.literal("voice"),
 });
 
 export type IncomingCall = z.infer<typeof IncomingCallSchema>;
@@ -244,27 +272,27 @@ export type IncomingCall = z.infer<typeof IncomingCallSchema>;
 // =============================================================================
 
 export const WebhookValueSchema = z.object({
-  messaging_product: z.literal("whatsapp"),
-  metadata: WebhookMetadataSchema,
-  contacts: z.array(WebhookContactSchema).optional(),
-  messages: z.array(IncomingMessageSchema).optional(),
-  statuses: z.array(MessageStatusSchema).optional(),
-  calls: z.array(IncomingCallSchema).optional(),
+	calls: z.array(IncomingCallSchema).optional(),
+	contacts: z.array(WebhookContactSchema).optional(),
+	messages: z.array(IncomingMessageSchema).optional(),
+	messaging_product: z.literal("whatsapp"),
+	metadata: WebhookMetadataSchema,
+	statuses: z.array(MessageStatusSchema).optional(),
 });
 
 export const WebhookChangeSchema = z.object({
-  value: WebhookValueSchema,
-  field: z.literal("messages"),
+	field: z.literal("messages"),
+	value: WebhookValueSchema,
 });
 
 export const WebhookEntrySchema = z.object({
-  id: z.string(),
-  changes: z.array(WebhookChangeSchema),
+	changes: z.array(WebhookChangeSchema),
+	id: z.string(),
 });
 
 export const WebhookEventSchema = z.object({
-  object: z.literal("whatsapp_business_account"),
-  entry: z.array(WebhookEntrySchema),
+	entry: z.array(WebhookEntrySchema),
+	object: z.literal("whatsapp_business_account"),
 });
 
 export type WebhookEvent = z.infer<typeof WebhookEventSchema>;
@@ -274,21 +302,21 @@ export type WebhookEvent = z.infer<typeof WebhookEventSchema>;
 // =============================================================================
 
 export interface WebhookVerification {
-  /**
-   * Verify webhook signature from Kapso
-   * @param signature - X-Hub-Signature-256 header value
-   * @param body - Raw request body as string
-   * @param secret - Webhook secret from Kapso dashboard
-   * @returns true if signature is valid
-   */
-  verifySignature(signature: string, body: string, secret: string): boolean;
+	/**
+	 * Verify webhook signature from Kapso
+	 * @param signature - X-Hub-Signature-256 header value
+	 * @param body - Raw request body as string
+	 * @param secret - Webhook secret from Kapso dashboard
+	 * @returns true if signature is valid
+	 */
+	verifySignature(signature: string, body: string, secret: string): boolean;
 
-  /**
-   * Parse and validate webhook event
-   * @param body - Raw request body
-   * @returns Validated WebhookEvent or throws ZodError
-   */
-  parseEvent(body: string): WebhookEvent;
+	/**
+	 * Parse and validate webhook event
+	 * @param body - Raw request body
+	 * @returns Validated WebhookEvent or throws ZodError
+	 */
+	parseEvent(body: string): WebhookEvent;
 }
 
 // =============================================================================
@@ -296,19 +324,19 @@ export interface WebhookVerification {
 // =============================================================================
 
 export interface WebhookHandler {
-  /**
-   * Handle incoming webhook request
-   * @param request - HTTP request
-   * @returns HTTP response (always 200 OK for valid signatures)
-   */
-  handle(request: Request): Promise<Response>;
+	/**
+	 * Handle incoming webhook request
+	 * @param request - HTTP request
+	 * @returns HTTP response (always 200 OK for valid signatures)
+	 */
+	handle(request: Request): Promise<Response>;
 
-  /**
-   * Handle webhook verification challenge (GET request)
-   * @param request - HTTP request with hub.verify_token
-   * @returns hub.challenge value or 403
-   */
-  verifyChallenge(request: Request): Response;
+	/**
+	 * Handle webhook verification challenge (GET request)
+	 * @param request - HTTP request with hub.verify_token
+	 * @returns hub.challenge value or 403
+	 */
+	verifyChallenge(request: Request): Response;
 }
 
 // =============================================================================
@@ -316,103 +344,103 @@ export interface WebhookHandler {
 // =============================================================================
 
 export interface ParsedTextMessage {
-  type: "text";
-  id: string;
-  from: string;
-  timestamp: Date;
-  phoneNumberId: string;
-  text: string;
-  replyTo?: string;
-  contact: {
-    waId: string;
-    name: string;
-  };
+	type: "text";
+	id: string;
+	from: string;
+	timestamp: Date;
+	phoneNumberId: string;
+	text: string;
+	replyTo?: string;
+	contact: {
+		waId: string;
+		name: string;
+	};
 }
 
 export interface ParsedMediaMessage {
-  type: "image" | "video" | "audio" | "document" | "sticker";
-  id: string;
-  from: string;
-  timestamp: Date;
-  phoneNumberId: string;
-  mediaId: string;
-  mimeType: string;
-  caption?: string;
-  filename?: string;
-  contact: {
-    waId: string;
-    name: string;
-  };
+	type: "image" | "video" | "audio" | "document" | "sticker";
+	id: string;
+	from: string;
+	timestamp: Date;
+	phoneNumberId: string;
+	mediaId: string;
+	mimeType: string;
+	caption?: string;
+	filename?: string;
+	contact: {
+		waId: string;
+		name: string;
+	};
 }
 
 export interface ParsedLocationMessage {
-  type: "location";
-  id: string;
-  from: string;
-  timestamp: Date;
-  phoneNumberId: string;
-  latitude: number;
-  longitude: number;
-  name?: string;
-  address?: string;
-  contact: {
-    waId: string;
-    name: string;
-  };
+	type: "location";
+	id: string;
+	from: string;
+	timestamp: Date;
+	phoneNumberId: string;
+	latitude: number;
+	longitude: number;
+	name?: string;
+	address?: string;
+	contact: {
+		waId: string;
+		name: string;
+	};
 }
 
 export interface ParsedInteractiveMessage {
-  type: "interactive";
-  id: string;
-  from: string;
-  timestamp: Date;
-  phoneNumberId: string;
-  interactiveType: "button_reply" | "list_reply" | "flow_reply";
-  selectedId: string;
-  selectedTitle: string;
-  flowData?: Record<string, unknown>;
-  contact: {
-    waId: string;
-    name: string;
-  };
+	type: "interactive";
+	id: string;
+	from: string;
+	timestamp: Date;
+	phoneNumberId: string;
+	interactiveType: "button_reply" | "list_reply" | "flow_reply";
+	selectedId: string;
+	selectedTitle: string;
+	flowData?: Record<string, unknown>;
+	contact: {
+		waId: string;
+		name: string;
+	};
 }
 
 export interface ParsedCallEvent {
-  type: "call";
-  id: string;
-  callId: string;
-  from: string;
-  timestamp: Date;
-  phoneNumberId: string;
-  status: "ringing" | "connected" | "ended";
-  direction: "inbound" | "outbound";
-  duration?: number;
-  endReason?: string;
-  contact: {
-    waId: string;
-    name: string;
-  };
+	type: "call";
+	id: string;
+	callId: string;
+	from: string;
+	timestamp: Date;
+	phoneNumberId: string;
+	status: "ringing" | "connected" | "ended";
+	direction: "inbound" | "outbound";
+	duration?: number;
+	endReason?: string;
+	contact: {
+		waId: string;
+		name: string;
+	};
 }
 
 export interface ParsedStatusUpdate {
-  type: "status";
-  messageId: string;
-  status: "sent" | "delivered" | "read" | "failed";
-  timestamp: Date;
-  recipientId: string;
-  conversationId?: string;
-  conversationExpiry?: Date;
-  error?: {
-    code: number;
-    title: string;
-    message?: string;
-  };
+	type: "status";
+	messageId: string;
+	status: "sent" | "delivered" | "read" | "failed";
+	timestamp: Date;
+	recipientId: string;
+	conversationId?: string;
+	conversationExpiry?: Date;
+	error?: {
+		code: number;
+		title: string;
+		message?: string;
+	};
 }
 
 export type ParsedWebhookEvent =
-  | ParsedTextMessage
-  | ParsedMediaMessage
-  | ParsedLocationMessage
-  | ParsedInteractiveMessage
-  | ParsedCallEvent
-  | ParsedStatusUpdate;
+	| ParsedTextMessage
+	| ParsedMediaMessage
+	| ParsedLocationMessage
+	| ParsedInteractiveMessage
+	| ParsedCallEvent
+	| ParsedStatusUpdate;
