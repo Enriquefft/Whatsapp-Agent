@@ -64,7 +64,7 @@
 		"test:e2e": "playwright test",
 		"test:integration": "bun test packages/core/tests/integration",
 		"test:unit": "bun test packages/core/tests/unit",
-		"typecheck": "turbo run typecheck",
+		"typecheck": "turbo run typecheck && tsc --project examples/tsconfig.json",
 		"typecheck:examples": "tsc --project examples/tsconfig.json"
 	},
 	"type": "module",
