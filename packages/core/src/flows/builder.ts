@@ -382,10 +382,14 @@ export function createLinearFlow<
 	const lastStep = steps[steps.length - 1];
 
 	// firstStep and lastStep are guaranteed to exist since we check steps.length > 0
+	if (!firstStep || !lastStep) {
+		throw new Error("Unexpected error: first or last step is undefined");
+	}
+
 	const flowDef: FlowDefinition<S> = {
 		edges,
-		ends: [lastStep!.id],
-		entry: firstStep!.id,
+		ends: [lastStep.id],
+		entry: firstStep.id,
 		nodes: steps,
 	};
 
