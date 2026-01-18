@@ -3,17 +3,17 @@
  * Creates WhatsApp agent instances from configuration
  */
 
-import type { Agent, AgentConfig } from "../types/agent.js";
-import type { ConversationState } from "../types/state.js";
-import { validateConfig } from "./validation.js";
 import { startCLISimulator } from "../simulator/cli.js";
 import { getWebUI } from "../simulator/ui/index.js";
+import type { Agent, AgentConfig } from "../types/agent.js";
+import type { ConversationState } from "../types/state.js";
 import {
-  type GraphAgentConfig,
-  type GraphAgent,
-  isGraphMode,
-  withGraphOrchestration,
+	type GraphAgent,
+	type GraphAgentConfig,
+	isGraphMode,
+	withGraphOrchestration,
 } from "./graph-integration.js";
+import { validateConfig } from "./validation.js";
 
 /**
  * Create a WhatsApp agent
@@ -58,37 +58,37 @@ import {
  * const result = await agent.graph.execute(conversationId, initialState);
  * ```
  */
-export function createWhatsAppAgent<S extends ConversationState = ConversationState>(
-  config: AgentConfig | GraphAgentConfig<S>
-): Agent | GraphAgent<S> {
-  // Validate configuration
-  const validatedConfig = validateConfig(config);
+export function createWhatsAppAgent<
+	S extends ConversationState = ConversationState,
+>(config: AgentConfig | GraphAgentConfig<S>): Agent | GraphAgent<S> {
+	// Validate configuration
+	const validatedConfig = validateConfig(config);
 
-  // Generate agent ID
-  const agentId = crypto.randomUUID();
+	// Generate agent ID
+	const agentId = crypto.randomUUID();
 
-  // Create agent instance
-  const agent: Agent = {
-    id: agentId,
-    config: validatedConfig,
+	// Create agent instance
+	const agent: Agent = {
+		config: validatedConfig,
+		id: agentId,
 
-    // Simulator interface (for development)
-    simulator: {
-      async startCLI() {
-        await startCLISimulator(agent);
-      },
-      webUI() {
-        return new Response(getWebUI(), {
-          headers: { "Content-Type": "text/html" },
-        });
-      },
-    },
-  };
+		// Simulator interface (for development)
+		simulator: {
+			async startCLI() {
+				await startCLISimulator(agent);
+			},
+			webUI() {
+				return new Response(getWebUI(), {
+					headers: { "Content-Type": "text/html" },
+				});
+			},
+		},
+	};
 
-  // Check for graph mode and wrap if needed
-  if (isGraphMode(config as GraphAgentConfig<S>)) {
-    return withGraphOrchestration<S>(agent, config as GraphAgentConfig<S>);
-  }
+	// Check for graph mode and wrap if needed
+	if (isGraphMode(config as GraphAgentConfig<S>)) {
+		return withGraphOrchestration<S>(agent, config as GraphAgentConfig<S>);
+	}
 
-  return agent;
+	return agent;
 }
