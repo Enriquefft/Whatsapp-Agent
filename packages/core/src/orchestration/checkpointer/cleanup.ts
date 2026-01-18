@@ -89,7 +89,7 @@ interface CleanupJob {
 }
 
 /** Active cleanup jobs */
-const activeJobs = new Map<Checkpointer<ConversationState>, CleanupJob>();
+const activeJobs = new Map<Checkpointer<unknown>, CleanupJob>();
 
 /**
  * Start a periodic cleanup job

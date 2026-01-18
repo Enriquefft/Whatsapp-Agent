@@ -132,6 +132,10 @@ export async function handleMessage(
 			initialState,
 		);
 
+		if (!result) {
+			throw new Error("Graph not configured for agent");
+		}
+
 		// Extract assistant response from final state
 		const assistantMessages = result.finalState.messages.filter(
 			(m) => m.role === "assistant",

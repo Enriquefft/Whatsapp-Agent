@@ -381,10 +381,11 @@ export function createLinearFlow<
 	const firstStep = steps[0];
 	const lastStep = steps[steps.length - 1];
 
+	// firstStep and lastStep are guaranteed to exist since we check steps.length > 0
 	const flowDef: FlowDefinition<S> = {
 		edges,
-		ends: [lastStep?.id],
-		entry: firstStep?.id,
+		ends: [lastStep!.id],
+		entry: firstStep!.id,
 		nodes: steps,
 	};
 
