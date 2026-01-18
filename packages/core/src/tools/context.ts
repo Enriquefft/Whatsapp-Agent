@@ -24,24 +24,24 @@ import type { ToolContext } from "../types/tool.js";
  * ```
  */
 export function buildToolContext(params: {
-  conversationId: string;
-  userId: string;
-  tenantId?: string;
-  channel: "text" | "voice";
-  metadata?: Record<string, unknown>;
+	conversationId: string;
+	userId: string;
+	tenantId?: string;
+	channel: "text" | "voice";
+	metadata?: Record<string, unknown>;
 }): ToolContext {
-  const result: ToolContext = {
-    conversationId: params.conversationId,
-    userId: params.userId,
-    channel: params.channel,
-  };
-  if (params.tenantId !== undefined) {
-    result.tenantId = params.tenantId;
-  }
-  if (params.metadata !== undefined) {
-    result.metadata = params.metadata;
-  }
-  return result;
+	const result: ToolContext = {
+		channel: params.channel,
+		conversationId: params.conversationId,
+		userId: params.userId,
+	};
+	if (params.tenantId !== undefined) {
+		result.tenantId = params.tenantId;
+	}
+	if (params.metadata !== undefined) {
+		result.metadata = params.metadata;
+	}
+	return result;
 }
 
 /**
@@ -52,14 +52,14 @@ export function buildToolContext(params: {
  * @returns New context with merged metadata
  */
 export function mergeToolContext(
-  context: ToolContext,
-  metadata: Record<string, unknown>
+	context: ToolContext,
+	metadata: Record<string, unknown>,
 ): ToolContext {
-  return {
-    ...context,
-    metadata: {
-      ...context.metadata,
-      ...metadata,
-    },
-  };
+	return {
+		...context,
+		metadata: {
+			...context.metadata,
+			...metadata,
+		},
+	};
 }

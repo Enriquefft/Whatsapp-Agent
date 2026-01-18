@@ -9,11 +9,11 @@ import type { z } from "zod";
  * Metadata about a parameter's provenance (origin)
  */
 export type ProvenanceMetadata = {
-    provenance: "user_required" | "extractable" | "inferrable";
-    clarificationPrompt?: string;
-    extractionPatterns?: RegExp[];
-    extractionHints?: string[];
-    confidenceThreshold?: number;
+	provenance: "user_required" | "extractable" | "inferrable";
+	clarificationPrompt?: string;
+	extractionPatterns?: RegExp[];
+	extractionHints?: string[];
+	confidenceThreshold?: number;
 };
 
 /**
@@ -43,33 +43,33 @@ export type ProvenanceMetadata = {
  * ```
  */
 export function requireUserInput<T extends z.ZodType>(
-    schema: T,
-    options?: {
-        /**
-         * Prompt to show user when clarification is needed.
-         * Example: "What's your order ID?"
-         */
-        clarificationPrompt?: string;
+	schema: T,
+	options?: {
+		/**
+		 * Prompt to show user when clarification is needed.
+		 * Example: "What's your order ID?"
+		 */
+		clarificationPrompt?: string;
 
-        /**
-         * RegExp patterns to extract parameter from conversation history.
-         * If provided, the system will try to extract the value from previous messages.
-         * Otherwise, it will use an llm-based approach.
-         * Example: [/ORD-\d+/i] for order IDs
-         */
-        extractionPatterns?: RegExp[];
-    },
+		/**
+		 * RegExp patterns to extract parameter from conversation history.
+		 * If provided, the system will try to extract the value from previous messages.
+		 * Otherwise, it will use an llm-based approach.
+		 * Example: [/ORD-\d+/i] for order IDs
+		 */
+		extractionPatterns?: RegExp[];
+	},
 ): T & { _provenance: ProvenanceMetadata } {
-    const metadata: ProvenanceMetadata = {
-        provenance: "user_required" as const,
-    };
-    if (options?.clarificationPrompt !== undefined) {
-        metadata.clarificationPrompt = options.clarificationPrompt;
-    }
-    if (options?.extractionPatterns !== undefined) {
-        metadata.extractionPatterns = options.extractionPatterns;
-    }
-    return Object.assign(schema, { _provenance: metadata });
+	const metadata: ProvenanceMetadata = {
+		provenance: "user_required" as const,
+	};
+	if (options?.clarificationPrompt !== undefined) {
+		metadata.clarificationPrompt = options.clarificationPrompt;
+	}
+	if (options?.extractionPatterns !== undefined) {
+		metadata.extractionPatterns = options.extractionPatterns;
+	}
+	return Object.assign(schema, { _provenance: metadata });
 }
 
 /**
@@ -101,39 +101,39 @@ export function requireUserInput<T extends z.ZodType>(
  * ```
  */
 export function extractFromContext<T extends z.ZodType>(
-    schema: T,
-    options?: {
-        /**
-         * Hints for extraction (keywords to look for in conversation).
-         * Example: ["party of", "for", "people"] for party size
-         */
-        extractionHints?: string[];
+	schema: T,
+	options?: {
+		/**
+		 * Hints for extraction (keywords to look for in conversation).
+		 * Example: ["party of", "for", "people"] for party size
+		 */
+		extractionHints?: string[];
 
-        /**
-         * Confidence threshold (0-1) for accepting extracted values.
-         * Default: 0.7
-         * Higher = more conservative (ask more often)
-         * Lower = more aggressive (extract more often)
-         */
-        confidenceThreshold?: number;
+		/**
+		 * Confidence threshold (0-1) for accepting extracted values.
+		 * Default: 0.7
+		 * Higher = more conservative (ask more often)
+		 * Lower = more aggressive (extract more often)
+		 */
+		confidenceThreshold?: number;
 
-        /**
-         * Prompt to show user when extraction fails or confidence is too low.
-         */
-        clarificationPrompt?: string;
-    },
+		/**
+		 * Prompt to show user when extraction fails or confidence is too low.
+		 */
+		clarificationPrompt?: string;
+	},
 ): T & { _provenance: ProvenanceMetadata } {
-    const metadata: ProvenanceMetadata = {
-        provenance: "extractable" as const,
-        confidenceThreshold: options?.confidenceThreshold ?? 0.7,
-    };
-    if (options?.extractionHints !== undefined) {
-        metadata.extractionHints = options.extractionHints;
-    }
-    if (options?.clarificationPrompt !== undefined) {
-        metadata.clarificationPrompt = options.clarificationPrompt;
-    }
-    return Object.assign(schema, { _provenance: metadata });
+	const metadata: ProvenanceMetadata = {
+		confidenceThreshold: options?.confidenceThreshold ?? 0.7,
+		provenance: "extractable" as const,
+	};
+	if (options?.extractionHints !== undefined) {
+		metadata.extractionHints = options.extractionHints;
+	}
+	if (options?.clarificationPrompt !== undefined) {
+		metadata.clarificationPrompt = options.clarificationPrompt;
+	}
+	return Object.assign(schema, { _provenance: metadata });
 }
 
 /**
@@ -161,9 +161,9 @@ export function extractFromContext<T extends z.ZodType>(
  * ```
  */
 export function allowInference<T extends z.ZodType>(
-    schema: T,
+	schema: T,
 ): T & { _provenance: ProvenanceMetadata } {
-    return Object.assign(schema, {
-        _provenance: { provenance: "inferrable" as const },
-    });
+	return Object.assign(schema, {
+		_provenance: { provenance: "inferrable" as const },
+	});
 }
