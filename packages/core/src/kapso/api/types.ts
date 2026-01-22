@@ -1,7 +1,15 @@
 /**
  * Kapso API Client Types
  * Types for interacting with WhatsApp Business Platform API via Kapso
+ * Re-exports SDK types for backward compatibility
  */
+
+// Re-export SDK types
+export type {
+	SendMessageResponse,
+	MediaUploadResponse,
+	MediaMetadataResponse,
+} from "../client/index.js";
 
 // =============================================================================
 // API Configuration
@@ -12,7 +20,7 @@
  */
 export interface KapsoApiConfig {
 	/**
-	 * Access token from Kapso dashboard
+	 * Access token from Kapso dashboard (becomes kapsoApiKey internally)
 	 */
 	accessToken: string;
 
@@ -23,7 +31,7 @@ export interface KapsoApiConfig {
 
 	/**
 	 * API base URL
-	 * Default: https://graph.facebook.com/v21.0
+	 * Default: https://api.kapso.ai/meta/whatsapp
 	 */
 	baseUrl?: string;
 
@@ -262,28 +270,7 @@ export type OutgoingMessage =
 // =============================================================================
 
 /**
- * Send message API response
- */
-export interface SendMessageResponse {
-	messaging_product: "whatsapp";
-	contacts: Array<{
-		input: string;
-		wa_id: string;
-	}>;
-	messages: Array<{
-		id: string;
-	}>;
-}
-
-/**
- * Media upload response
- */
-export interface MediaUploadResponse {
-	id: string;
-}
-
-/**
- * Media info response
+ * Media info response (with snake_case for backward compatibility)
  */
 export interface MediaInfoResponse {
 	id: string;

@@ -1,157 +1,80 @@
 /**
  * Kapso API Client
- * Client for sending messages via WhatsApp Business Platform API
+ * SDK-based client wrapping @kapso/whatsapp-cloud-api
+ * Maintains backward compatibility with old interface
  */
 
+import type { KapsoClient as SDKClient } from "../client/index.js";
+import {
+	KapsoApiError as SDKError,
+	createKapsoClient as createSDKClient,
+} from "../client/index.js";
 import type {
-	ApiErrorResponse,
-	AudioMessage,
-	DocumentMessage,
-	ImageMessage,
-	InteractiveButtonsMessage,
-	InteractiveListMessage,
 	KapsoApiConfig,
-	LocationMessage,
 	MediaInfoResponse,
 	MediaUploadOptions,
 	MediaUploadResponse,
-	OutgoingMessage,
 	SendMessageOptions,
 	SendMessageResponse,
-	TextMessage,
-	VideoMessage,
 } from "./types.js";
 
 /**
- * Type guard for API error response
+ * Re-export KapsoApiError from SDK
  */
-function isApiErrorResponse(data: unknown): data is ApiErrorResponse {
-	return typeof data === "object" && data !== null && "error" in data;
-}
-
-/**
- * Kapso API error
- */
-export class KapsoApiError extends Error {
-	constructor(
-		message: string,
-		public readonly code: number,
-		public readonly type: string,
-		public readonly fbtrace_id?: string,
-	) {
-		super(message);
-		this.name = "KapsoApiError";
-		Error.captureStackTrace(this, this.constructor);
-	}
-
-	static fromResponse(response: ApiErrorResponse): KapsoApiError {
-		return new KapsoApiError(
-			response.error.message,
-			response.error.code,
-			response.error.type,
-			response.error.fbtrace_id,
-		);
-	}
-}
+export { KapsoApiError } from "../client/errors.js";
 
 /**
  * Kapso API client
+ * Wraps SDK client with old interface for backward compatibility
  */
 export class KapsoApiClient {
-	private config: Required<KapsoApiConfig>;
+	public readonly config: Required<KapsoApiConfig>;
+	private sdk: SDKClient;
 
 	constructor(config: KapsoApiConfig) {
 		this.config = {
-			baseUrl: config.baseUrl || "https://graph.facebook.com/v21.0",
+			baseUrl: config.baseUrl || "https://api.kapso.ai/meta/whatsapp",
 			debug: config.debug || false,
 			timeout: config.timeout || 30000,
 			...config,
 		};
+
+		// Create SDK client
+		this.sdk = createSDKClient({
+			kapsoApiKey: config.accessToken, // Old accessToken becomes kapsoApiKey
+			baseUrl: this.config.baseUrl,
+			timeout: this.config.timeout,
+			debug: this.config.debug,
+		});
+
+		// Set phone number ID globally
+		this.sdk.setPhoneNumberId(config.phoneNumberId);
 	}
 
 	/**
-	 * Make API request
+	 * Make API request (kept for compatibility but not used)
+	 * @deprecated Internal method, use SDK methods instead
 	 */
-	private async request<T>(
-		method: string,
-		endpoint: string,
-		body?: unknown,
-		headers?: Record<string, string>,
+	public async request<T>(
+		_method: string,
+		_endpoint: string,
+		_body?: unknown,
+		_headers?: Record<string, string>,
 	): Promise<T> {
-		const url = `${this.config.baseUrl}/${endpoint}`;
-
-		if (this.config.debug) {
-			console.log(`[KapsoAPI] ${method} ${url}`);
-			if (body) console.log("[KapsoAPI] Body:", JSON.stringify(body, null, 2));
-		}
-
-		const controller = new AbortController();
-		const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
-
-		try {
-			const response = await fetch(url, {
-				body: body ? JSON.stringify(body) : undefined,
-				headers: {
-					Authorization: `Bearer ${this.config.accessToken}`,
-					"Content-Type": "application/json",
-					...headers,
-				},
-				method,
-				signal: controller.signal,
-			});
-
-			clearTimeout(timeoutId);
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				if (isApiErrorResponse(data)) {
-					throw KapsoApiError.fromResponse(data);
-				}
-				throw new KapsoApiError("Unknown API error", 0, "unknown");
-			}
-
-			if (this.config.debug) {
-				console.log("[KapsoAPI] Response:", JSON.stringify(data, null, 2));
-			}
-
-			return data as T;
-		} catch (error) {
-			clearTimeout(timeoutId);
-
-			if (error instanceof KapsoApiError) {
-				throw error;
-			}
-
-			if (error instanceof Error) {
-				if (error.name === "AbortError") {
-					throw new Error(`Request timeout after ${this.config.timeout}ms`);
-				}
-				throw new Error(`Request failed: ${error.message}`);
-			}
-
-			throw new Error("Unknown request error");
-		}
+		throw new Error(
+			"Direct request() method is deprecated. Use specific SDK methods instead.",
+		);
 	}
 
 	/**
-	 * Send message
+	 * Send generic message
 	 */
 	async sendMessage(
-		message: OutgoingMessage,
-		options?: SendMessageOptions,
+		_message: unknown,
+		_options?: SendMessageOptions,
 	): Promise<SendMessageResponse> {
-		const payload = options?.context
-			? {
-					...message,
-					context: { message_id: options.context },
-				}
-			: message;
-
-		return this.request<SendMessageResponse>(
-			"POST",
-			`${this.config.phoneNumberId}/messages`,
-			payload,
+		throw new Error(
+			"sendMessage() is deprecated. Use specific methods like sendText(), sendImage(), etc.",
 		);
 	}
 
@@ -163,25 +86,11 @@ export class KapsoApiClient {
 		text: string,
 		options?: { previewUrl?: boolean; context?: string },
 	): Promise<SendMessageResponse> {
-		const textContent: TextMessage["text"] = {
-			body: text,
-		};
-		if (options?.previewUrl !== undefined) {
-			textContent.preview_url = options.previewUrl;
+		try {
+			return await this.sdk.sendText(to, text, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-		const message: TextMessage = {
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			text: textContent,
-			to,
-			type: "text",
-		};
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
-		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
@@ -192,19 +101,11 @@ export class KapsoApiClient {
 		media: { id?: string; link?: string; caption?: string },
 		options?: { context?: string },
 	): Promise<SendMessageResponse> {
-		const message: ImageMessage = {
-			image: media,
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			to,
-			type: "image",
-		};
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
+		try {
+			return await this.sdk.sendImage(to, media, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
@@ -215,19 +116,11 @@ export class KapsoApiClient {
 		media: { id?: string; link?: string; caption?: string },
 		options?: { context?: string },
 	): Promise<SendMessageResponse> {
-		const message: VideoMessage = {
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			to,
-			type: "video",
-			video: media,
-		};
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
+		try {
+			return await this.sdk.sendVideo(to, media, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
@@ -238,19 +131,11 @@ export class KapsoApiClient {
 		media: { id?: string; link?: string },
 		options?: { context?: string },
 	): Promise<SendMessageResponse> {
-		const message: AudioMessage = {
-			audio: media,
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			to,
-			type: "audio",
-		};
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
+		try {
+			return await this.sdk.sendAudio(to, media, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
@@ -261,19 +146,11 @@ export class KapsoApiClient {
 		media: { id?: string; link?: string; caption?: string; filename?: string },
 		options?: { context?: string },
 	): Promise<SendMessageResponse> {
-		const message: DocumentMessage = {
-			document: media,
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			to,
-			type: "document",
-		};
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
+		try {
+			return await this.sdk.sendDocument(to, media, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
@@ -289,19 +166,11 @@ export class KapsoApiClient {
 		},
 		options?: { context?: string },
 	): Promise<SendMessageResponse> {
-		const message: LocationMessage = {
-			location: coords,
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			to,
-			type: "location",
-		};
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
+		try {
+			return await this.sdk.sendLocation(to, coords, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
@@ -317,48 +186,11 @@ export class KapsoApiClient {
 			context?: string;
 		},
 	): Promise<SendMessageResponse> {
-		if (buttons.length > 3) {
-			throw new Error("Maximum 3 buttons allowed");
+		try {
+			return await this.sdk.sendButtons(to, body, buttons, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-
-		const message: InteractiveButtonsMessage = {
-			interactive: {
-				action: {
-					buttons: buttons.map((btn) => ({
-						reply: {
-							id: btn.id,
-							title: btn.title,
-						},
-						type: "reply" as const,
-					})),
-				},
-				body: { text: body },
-				type: "button",
-			},
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			to,
-			type: "interactive",
-		};
-
-		if (options?.header) {
-			message.interactive.header = {
-				text: options.header,
-				type: "text",
-			};
-		}
-
-		if (options?.footer) {
-			message.interactive.footer = {
-				text: options.footer,
-			};
-		}
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
-		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
@@ -378,125 +210,69 @@ export class KapsoApiClient {
 			context?: string;
 		},
 	): Promise<SendMessageResponse> {
-		if (sections.length > 10) {
-			throw new Error("Maximum 10 sections allowed");
+		try {
+			return await this.sdk.sendList(to, body, buttonText, sections, options);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-
-		const message: InteractiveListMessage = {
-			interactive: {
-				action: {
-					button: buttonText,
-					sections,
-				},
-				body: { text: body },
-				type: "list",
-			},
-			messaging_product: "whatsapp",
-			recipient_type: "individual",
-			to,
-			type: "interactive",
-		};
-
-		if (options?.header) {
-			message.interactive.header = {
-				text: options.header,
-				type: "text",
-			};
-		}
-
-		if (options?.footer) {
-			message.interactive.footer = {
-				text: options.footer,
-			};
-		}
-
-		const sendOptions: SendMessageOptions = {};
-		if (options?.context !== undefined) {
-			sendOptions.context = options.context;
-		}
-		return this.sendMessage(message, sendOptions);
 	}
 
 	/**
 	 * Mark message as read
 	 */
 	async markAsRead(messageId: string): Promise<{ success: boolean }> {
-		return this.request<{ success: boolean }>(
-			"POST",
-			`${this.config.phoneNumberId}/messages`,
-			{
-				message_id: messageId,
-				messaging_product: "whatsapp",
-				status: "read",
-			},
-		);
+		try {
+			return await this.sdk.markAsRead(messageId);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
+		}
 	}
 
 	/**
 	 * Upload media file
 	 */
 	async uploadMedia(options: MediaUploadOptions): Promise<MediaUploadResponse> {
-		const formData = new FormData();
-		formData.append("messaging_product", "whatsapp");
-		formData.append("type", options.mimeType);
-
-		if (options.file instanceof Buffer) {
-			const blob = new Blob([options.file], { type: options.mimeType });
-			formData.append("file", blob, options.filename || "file");
-		} else {
-			// File extends Blob, so cast to Blob for FormData compatibility
-			formData.append("file", options.file as Blob, options.filename);
+		try {
+			const result = await this.sdk.uploadMedia(options.file, options.mimeType);
+			return { id: result.id };
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-
-		const url = `${this.config.baseUrl}/${this.config.phoneNumberId}/media`;
-
-		const response = await fetch(url, {
-			body: formData,
-			headers: {
-				Authorization: `Bearer ${this.config.accessToken}`,
-			},
-			method: "POST",
-		});
-
-		const data = await response.json();
-
-		if (!response.ok) {
-			const error = data as ApiErrorResponse;
-			throw KapsoApiError.fromResponse(error);
-		}
-
-		return data as MediaUploadResponse;
 	}
 
 	/**
 	 * Get media info and download URL
 	 */
 	async getMediaInfo(mediaId: string): Promise<MediaInfoResponse> {
-		return this.request<MediaInfoResponse>("GET", mediaId);
+		try {
+			const info = await this.sdk.getMediaInfo(mediaId);
+			return {
+				id: mediaId,
+				messaging_product: "whatsapp",
+				url: info.url,
+				mime_type: info.mimeType,
+				sha256: info.sha256,
+				file_size: info.fileSize,
+			};
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
+		}
 	}
 
 	/**
 	 * Download media file
 	 */
 	async downloadMedia(mediaId: string): Promise<Blob> {
-		const info = await this.getMediaInfo(mediaId);
-
-		const response = await fetch(info.url, {
-			headers: {
-				Authorization: `Bearer ${this.config.accessToken}`,
-			},
-		});
-
-		if (!response.ok) {
-			throw new Error(`Failed to download media: ${response.statusText}`);
+		try {
+			return await this.sdk.downloadMedia(mediaId);
+		} catch (error) {
+			throw SDKError.fromSDKError(error);
 		}
-
-		return response.blob();
 	}
 }
 
 /**
- * Create Kapso API client instance
+ * Create Kapso API client
  *
  * @example
  * const client = createKapsoClient({
@@ -504,18 +280,7 @@ export class KapsoApiClient {
  *   phoneNumberId: process.env.KAPSO_PHONE_NUMBER_ID!,
  * });
  *
- * // Send text message
  * await client.sendText("1234567890", "Hello from WhatsAgent!");
- *
- * // Send buttons
- * await client.sendButtons(
- *   "1234567890",
- *   "Choose an option:",
- *   [
- *     { id: "opt1", title: "Option 1" },
- *     { id: "opt2", title: "Option 2" },
- *   ]
- * );
  */
 export function createKapsoClient(config: KapsoApiConfig): KapsoApiClient {
 	return new KapsoApiClient(config);
