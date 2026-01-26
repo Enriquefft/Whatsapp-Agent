@@ -25,16 +25,23 @@ export function validateConfig(config: AgentConfig): AgentConfig {
 		throw new Error("Agent configuration must include a model");
 	}
 
-	// Validate system prompt
-	if (!config.systemPrompt || config.systemPrompt.trim().length === 0) {
+	// Validate system prompt (can be string or function)
+	if (!config.systemPrompt) {
 		throw new Error(
-			"Agent configuration must include a non-empty systemPrompt",
+			"Agent configuration must include a systemPrompt",
 		);
 	}
 
-	if (config.systemPrompt.length > 10000) {
-		throw new Error("System prompt is too long (maximum 10,000 characters)");
+	// If systemPrompt is a string, validate it
+	if (typeof config.systemPrompt === "string") {
+		if (config.systemPrompt.trim().length === 0) {
+			throw new Error("System prompt cannot be empty");
+		}
+		if (config.systemPrompt.length > 10000) {
+			throw new Error("System prompt is too long (maximum 10,000 characters)");
+		}
 	}
+	// If it's a function, it will be evaluated at runtime
 
 	// Validate channel prompts if provided
 	if (config.channelPrompts) {

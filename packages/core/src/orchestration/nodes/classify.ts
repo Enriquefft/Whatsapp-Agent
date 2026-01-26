@@ -108,8 +108,12 @@ export function createClassifyNode<
 
 			if (!inputText) {
 				context.logger?.warn?.("No input text found for classification");
+				const fallback = categories[0];
+				if (!fallback) {
+					throw new Error("Categories array cannot be empty");
+				}
 				return {
-					[outputField]: allowUnknown ? "unknown" : categories[0],
+					[outputField]: allowUnknown ? "unknown" : fallback,
 				} as Partial<S>;
 			}
 
@@ -123,8 +127,12 @@ export function createClassifyNode<
 				context.logger?.error?.(
 					"No language model available for classification",
 				);
+				const fallback = categories[0];
+				if (!fallback) {
+					throw new Error("Categories array cannot be empty");
+				}
 				return {
-					[outputField]: allowUnknown ? "unknown" : categories[0],
+					[outputField]: allowUnknown ? "unknown" : fallback,
 				} as Partial<S>;
 			}
 
@@ -151,8 +159,12 @@ export function createClassifyNode<
 				context.logger?.error?.("Classification failed", { error });
 
 				// Return unknown or first category on error
+				const fallback = categories[0];
+				if (!fallback) {
+					throw new Error("Categories array cannot be empty");
+				}
 				return {
-					[outputField]: allowUnknown ? "unknown" : categories[0],
+					[outputField]: allowUnknown ? "unknown" : fallback,
 				} as Partial<S>;
 			}
 		},
@@ -502,4 +514,337 @@ Answer (yes or no):`;
 function parseBinaryResult(response: string): boolean {
 	const cleaned = response.trim().toLowerCase();
 	return cleaned === "yes" || cleaned === "true" || cleaned === "1";
+}
+
+// =============================================================================
+// Hybrid Classification (Regex Fast-Path + LLM Fallback)
+// =============================================================================
+
+/**
+ * Configuration for hybrid classification node
+ */
+export interface HybridClassifyNodeConfig<S = ConversationState>
+	extends ClassifyNodeConfig<S> {
+	/**
+	 * Regex patterns for fast-path classification
+	 * Maps category names to array of regex patterns
+	 *
+	 * @example
+	 * {
+	 *   emergency: [/sangrado/i, /hemorragia/i, /desmayo/i],
+	 *   greeting: [/^hola$/i, /^hi$/i, /buenos días/i]
+	 * }
+	 */
+	regexPatterns?: Record<string, RegExp[]>;
+	/**
+	 * Confidence threshold for regex matches (0-1)
+	 * If regex match confidence >= threshold, skip LLM
+	 * @default 0.9
+	 */
+	regexConfidenceThreshold?: number;
+	/**
+	 * Analytics tracker for recording classification decisions
+	 */
+	analytics?: {
+		track(event: {
+			conversationId: string;
+			timestamp: string;
+			userMessage: string;
+			detectedIntent: string;
+			confidence: number;
+			source: "regex" | "llm" | "hybrid";
+			responseTimeMs: number;
+		}): void | Promise<void>;
+	};
+}
+
+/**
+ * Hybrid classification result
+ */
+export interface HybridClassificationResult extends ClassificationResult {
+	/** Whether regex was used for classification */
+	source: "regex" | "llm";
+	/** Response time in milliseconds */
+	responseTimeMs: number;
+}
+
+/**
+ * Create a hybrid classification node with regex fast-path
+ *
+ * This node attempts regex pattern matching first (< 1ms).
+ * If a high-confidence regex match is found, it returns immediately.
+ * Otherwise, it falls back to LLM classification (200-500ms).
+ *
+ * @example
+ * ```typescript
+ * const classifyNode = createHybridClassifyNode({
+ *   categories: ['emergency', 'symptoms', 'sales', 'general'],
+ *   regexPatterns: {
+ *     emergency: [
+ *       /sangrado/i,
+ *       /hemorragia/i,
+ *       /desmayo/i,
+ *       /emergencia/i
+ *     ],
+ *     greeting: [/^hola$/i, /^hi$/i, /buenos días/i]
+ *   },
+ *   outputField: 'detectedIntent',
+ *   confidenceField: 'intentConfidence',
+ *   analytics: analyticsTracker,
+ * });
+ * ```
+ */
+export function createHybridClassifyNode<
+	S extends ConversationState = ConversationState,
+>(config: HybridClassifyNodeConfig<S>): GraphNode<S> {
+	const {
+		categories,
+		model,
+		prompt = DEFAULT_CLASSIFY_PROMPT,
+		outputField = "intent",
+		confidenceField,
+		inputField,
+		getInput,
+		name = "hybrid-classify",
+		id = "hybrid-classify",
+		allowUnknown = true,
+		retryPolicy,
+		regexPatterns = {},
+		regexConfidenceThreshold = 0.9,
+		analytics,
+	} = config;
+
+	const validCategories = allowUnknown
+		? [...categories, "unknown"]
+		: categories;
+
+	return defineNode<S>({
+		async execute(state: S, context: NodeContext): Promise<Partial<S>> {
+			const startTime = Date.now();
+
+			// Extract input text
+			const inputText = extractInput(state, {
+				...(inputField !== undefined && { inputField }),
+				...(getInput !== undefined && { getInput }),
+			});
+
+			if (!inputText) {
+				context.logger?.warn?.("No input text found for classification");
+				const fallback = categories[0];
+				if (!fallback) {
+					throw new Error("Categories array cannot be empty");
+				}
+				return buildStateUpdate(
+					outputField as string,
+					confidenceField as string | undefined,
+					allowUnknown ? "unknown" : fallback,
+					0.0
+				) as Partial<S>;
+			}
+
+			// PHASE 1: Try regex fast-path
+			const regexResult = tryRegexClassification(
+				inputText,
+				regexPatterns,
+				validCategories
+			);
+
+			if (regexResult && regexResult.confidence !== undefined && regexResult.confidence >= regexConfidenceThreshold) {
+				const responseTimeMs = Date.now() - startTime;
+
+				context.logger?.debug?.(
+					`Hybrid classification (regex): ${regexResult.category} (${responseTimeMs}ms)`
+				);
+
+				// Track analytics
+				if (analytics) {
+					void trackAnalytics(analytics, {
+						conversationId: state.conversationId,
+						timestamp: new Date().toISOString(),
+						userMessage: inputText,
+						detectedIntent: regexResult.category,
+						confidence: regexResult.confidence,
+						source: "regex",
+						responseTimeMs,
+					});
+				}
+
+				return buildStateUpdate(
+					outputField as string,
+					confidenceField as string | undefined,
+					regexResult.category,
+					regexResult.confidence
+				) as Partial<S>;
+			}
+
+			// PHASE 2: Fall back to LLM classification
+			const classificationPrompt = buildPrompt(prompt, inputText, categories);
+			const llm = model ?? context.agent.config.model;
+
+			if (!llm) {
+				context.logger?.error?.(
+					"No language model available for classification"
+				);
+				const fallback = categories[0];
+				if (!fallback) {
+					throw new Error("Categories array cannot be empty");
+				}
+				const fallbackCategory = allowUnknown ? "unknown" : fallback;
+				return buildStateUpdate(
+					outputField as string,
+					confidenceField as string | undefined,
+					fallbackCategory,
+					0.0
+				) as Partial<S>;
+			}
+
+			try {
+				const response = await callLLM(llm, classificationPrompt);
+				const llmResult = parseClassificationResult(response, validCategories);
+				const responseTimeMs = Date.now() - startTime;
+
+				context.logger?.debug?.(
+					`Hybrid classification (llm): ${llmResult.category} (${responseTimeMs}ms)`
+				);
+
+				// Track analytics
+				if (analytics) {
+					void trackAnalytics(analytics, {
+						conversationId: state.conversationId,
+						timestamp: new Date().toISOString(),
+						userMessage: inputText,
+						detectedIntent: llmResult.category,
+						confidence: llmResult.confidence ?? 0.0,
+						source: "llm",
+						responseTimeMs,
+					});
+				}
+
+				return buildStateUpdate(
+					outputField as string,
+					confidenceField as string | undefined,
+					llmResult.category,
+					llmResult.confidence
+				) as Partial<S>;
+			} catch (error) {
+				context.logger?.error?.("Hybrid classification failed", { error });
+
+				const fallback = categories[0];
+				if (!fallback) {
+					throw new Error("Categories array cannot be empty");
+				}
+				const fallbackCategory = allowUnknown ? "unknown" : fallback;
+				return buildStateUpdate(
+					outputField as string,
+					confidenceField as string | undefined,
+					fallbackCategory,
+					0.0
+				) as Partial<S>;
+			}
+		},
+		id,
+		name,
+		retryPolicy: retryPolicy ?? {
+			backoffMs: 100,
+			maxAttempts: 2,
+		},
+		timeout: 30000,
+	});
+}
+
+/**
+ * Try regex classification
+ */
+function tryRegexClassification(
+	input: string,
+	patterns: Record<string, RegExp[]>,
+	validCategories: string[]
+): ClassificationResult | null {
+	const lowerInput = input.toLowerCase();
+
+	// Track matches and their confidence
+	const matches: Array<{ category: string; confidence: number }> = [];
+
+	for (const [category, regexList] of Object.entries(patterns)) {
+		// Skip if category not in valid list
+		if (!validCategories.includes(category)) {
+			continue;
+		}
+
+		// Check each pattern for this category
+		let matchCount = 0;
+		for (const regex of regexList) {
+			if (regex.test(lowerInput)) {
+				matchCount++;
+			}
+		}
+
+		if (matchCount > 0) {
+			// Calculate confidence based on match ratio
+			const confidence = Math.min(matchCount / regexList.length, 1.0);
+			matches.push({ category, confidence });
+		}
+	}
+
+	// No matches found
+	if (matches.length === 0) {
+		return null;
+	}
+
+	// Return highest confidence match
+	matches.sort((a, b) => b.confidence - a.confidence);
+	const best = matches[0];
+
+	if (!best) {
+		return null; // Should never happen after length check, but satisfies TS
+	}
+
+	return {
+		category: best.category,
+		confidence: best.confidence,
+		raw: input,
+	};
+}
+
+/**
+ * Build state update object
+ */
+function buildStateUpdate(
+	outputField: string,
+	confidenceField: string | undefined,
+	category: string,
+	confidence: number | undefined
+): Record<string, unknown> {
+	const update: Record<string, unknown> = {
+		[outputField]: category,
+	};
+
+	if (confidenceField && confidence !== undefined) {
+		update[confidenceField] = confidence;
+	}
+
+	return update;
+}
+
+/**
+ * Track analytics event
+ */
+async function trackAnalytics(
+	analytics: NonNullable<HybridClassifyNodeConfig["analytics"]>,
+	event: {
+		conversationId: string;
+		timestamp: string;
+		userMessage: string;
+		detectedIntent: string;
+		confidence: number;
+		source: "regex" | "llm";
+		responseTimeMs: number;
+	}
+): Promise<void> {
+	try {
+		await analytics.track(event);
+	} catch (error) {
+		// Silently fail analytics - don't block classification
+		console.error("Analytics tracking failed:", error);
+	}
 }

@@ -248,6 +248,38 @@ export const MessageStatusSchema = z.object({
 export type MessageStatus = z.infer<typeof MessageStatusSchema>;
 
 // =============================================================================
+// Kapso Status Update Schema (for outbound messages)
+// =============================================================================
+
+/**
+ * Kapso status update for outbound messages
+ * These don't have a 'from' field because they're going TO users
+ */
+export const KapsoStatusUpdateSchema = z.object({
+	id: z.string(),
+	timestamp: z.string(),
+	type: z.literal("status"),
+	kapso: z.object({
+		direction: z.literal("outbound"),
+		statuses: z.array(MessageStatusSchema),
+	}),
+});
+
+export type KapsoStatusUpdate = z.infer<typeof KapsoStatusUpdateSchema>;
+
+/**
+ * Union of incoming messages and status updates
+ */
+export const IncomingMessageOrStatusSchema = z.union([
+	IncomingMessageSchema,
+	KapsoStatusUpdateSchema,
+]);
+
+export type IncomingMessageOrStatus = z.infer<
+	typeof IncomingMessageOrStatusSchema
+>;
+
+// =============================================================================
 // Call Events (Voice)
 // =============================================================================
 
@@ -274,10 +306,10 @@ export type IncomingCall = z.infer<typeof IncomingCallSchema>;
 export const WebhookValueSchema = z.object({
 	calls: z.array(IncomingCallSchema).optional(),
 	contacts: z.array(WebhookContactSchema).optional(),
-	messages: z.array(IncomingMessageSchema).optional(),
+	messages: z.array(IncomingMessageSchema).optional(), // After transformation, only contains messages
 	messaging_product: z.literal("whatsapp"),
 	metadata: WebhookMetadataSchema,
-	statuses: z.array(MessageStatusSchema).optional(),
+	statuses: z.array(MessageStatusSchema).optional(), // Status updates go here after transformation
 });
 
 export const WebhookChangeSchema = z.object({

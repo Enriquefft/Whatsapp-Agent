@@ -147,3 +147,14 @@ export {
 	getDefaultWindowTracker,
 	InMemoryWindowStorage,
 } from "./window-tracker.js";
+
+// =============================================================================
+// Status Tracker
+// =============================================================================
+
+export type {
+	MessageStatusInfo,
+	MessageStatusTracker,
+} from "./status-tracker.js";
+
+export { InMemoryStatusTracker } from "./status-tracker.js";

@@ -27,6 +27,30 @@ export { createLifecycleManager } from "./agent/lifecycle.js";
 export { validateConfig } from "./agent/validation.js";
 
 // =============================================================================
+// Configuration
+// =============================================================================
+
+export type {
+	BotConfiguration,
+	KeywordConfig,
+	LoadConfigurationOptions,
+	PromptConfig,
+	RecommendationConfig,
+	ThresholdConfig,
+	YAMLParser,
+} from "./config/index.js";
+export {
+	BotConfigurationSchema,
+	KeywordConfigSchema,
+	loadConfiguration,
+	loadConfigurationSync,
+	PromptConfigSchema,
+	RecommendationConfigSchema,
+	SimpleYAMLParser,
+	ThresholdConfigSchema,
+} from "./config/index.js";
+
+// =============================================================================
 // Types
 // =============================================================================
 
@@ -101,6 +125,27 @@ export type {
 } from "./observability/logger.js";
 export { createLogger } from "./observability/logger.js";
 
+// Analytics
+export type {
+	AnalyticsEvent,
+	AnalyticsTracker,
+	AnalyticsTrackerConfig,
+	FlowRoutedEvent,
+	IntentDetectedEvent,
+	PostgreSQLAnalyticsConfig,
+	PostgreSQLConnection,
+	SQLiteAnalyticsConfig,
+	SQLiteConnection,
+	SQLiteStatement,
+	ToolSelectedEvent,
+} from "./observability/analytics.js";
+export {
+	ConsoleAnalyticsTracker,
+	createAnalyticsTracker,
+	PostgreSQLAnalyticsTracker,
+	SQLiteAnalyticsTracker,
+} from "./observability/analytics.js";
+
 // =============================================================================
 // Simulators
 // =============================================================================
@@ -130,6 +175,15 @@ export {
 	extractFromContext,
 	requireUserInput,
 } from "./tools/provenance.js";
+
+// Tool Router (Phase 3: Context-Aware Tool Filtering)
+export type {
+	ToolRouter,
+	ToolRouterConfig,
+	RouterContext,
+	ToolAnalytics,
+} from "./tools/router.js";
+export { createToolRouter } from "./tools/router.js";
 
 // =============================================================================
 // Schemas
@@ -166,6 +220,8 @@ export type {
 	MediaMessageHandler,
 	MediaUploadOptions,
 	MediaUploadResponse,
+	MessageStatusInfo,
+	MessageStatusTracker,
 	OutgoingMessage,
 	ParsedCallEvent,
 	ParsedInteractiveMessage,
@@ -198,6 +254,7 @@ export {
 	extractMessageEvents,
 	extractStatusUpdates,
 	FrameworkHandlers,
+	InMemoryStatusTracker,
 	KapsoApiClient,
 	KapsoApiError,
 	validateWebhook,

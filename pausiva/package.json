@@ -1,0 +1,45 @@
+{
+  "name": "pausiva",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:generate": "drizzle-kit generate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "bun run lib/db/seed.ts",
+    "demo:prepare": "bun run lib/demo/prepare-demo.ts",
+    "demo:status": "bun run lib/demo/status.ts",
+    "demo:test": "bun run lib/demo/test-webhook.ts",
+    "test:cli": "bun run test-cli.ts",
+    "analyze:routes": "bun run scripts/analyze-routes.ts",
+    "analyze:keywords": "bun run scripts/analyze-keywords.ts",
+    "analyze:performance": "bun run scripts/monitor-performance.ts",
+    "optimize:thresholds": "bun run scripts/optimize-thresholds.ts",
+    "optimize:apply": "bun run scripts/apply-optimizations.ts",
+    "export:dataset": "bun run scripts/export-finetuning-dataset.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^3.0.14",
+    "ai": "^6.0.44",
+    "better-sqlite3": "^11.8.1",
+    "drizzle-orm": "^0.38.0",
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "whatsagent": "workspace:*",
+    "zod": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "drizzle-kit": "^0.30.0",
+    "typescript": "^5.7.0"
+  }
+}

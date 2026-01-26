@@ -66,8 +66,9 @@ export interface WebhookConfig {
 	/**
 	 * Webhook secret from Kapso dashboard
 	 * Used for signature verification (X-Hub-Signature-256)
+	 * Optional for development/demo (signature verification will be skipped)
 	 */
-	secret: string;
+	secret?: string;
 
 	/**
 	 * Verification token for webhook challenge (GET request)

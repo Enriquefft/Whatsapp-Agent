@@ -11,7 +11,10 @@ export {
 	type ClassifyNodeConfig,
 	createBinaryClassifyNode,
 	createClassifyNode,
+	createHybridClassifyNode,
 	createMultiClassifyNode,
+	type HybridClassificationResult,
+	type HybridClassifyNodeConfig,
 	type MultiClassifyNodeConfig,
 } from "./classify.js";
 // Generation nodes (T111)

@@ -27,7 +27,7 @@ export const ToolSchema = z.object({
 export interface Tool<TParams = unknown, TReturn = unknown> {
 	name: string;
 	description: string;
-	parameters: z.ZodType<TParams>;
+	parameters: z.ZodTypeAny;
 	/**
 	 * Execute the tool with validated parameters
 	 * Method syntax enables bivariance for array storage compatibility
@@ -103,7 +103,7 @@ export type ToolResult = z.infer<typeof ToolResultSchema>;
 export interface ToolDefinition<TParams, TReturn> {
 	name: string;
 	description: string;
-	parameters: z.ZodType<TParams>;
+	parameters: z.ZodTypeAny;
 	execute: (params: TParams, context: ToolContext) => Promise<TReturn>;
 	metadata?: Record<string, unknown>;
 }
@@ -137,9 +137,18 @@ export interface ToolDefinition<TParams, TReturn> {
  * // lookupOrder has type: Tool<{ orderId: string }, { orderId: string; status: string; trackingNumber: string }>
  * ```
  */
-export function defineTool<TParams, TReturn>(
-	definition: ToolDefinition<TParams, TReturn>,
-): Tool<TParams, TReturn> {
+export function defineTool<
+	TSchema extends z.ZodTypeAny,
+	TReturn,
+>(
+	definition: {
+		name: string;
+		description: string;
+		parameters: TSchema;
+		execute: (params: z.infer<TSchema>, context: ToolContext) => Promise<TReturn>;
+		metadata?: Record<string, unknown>;
+	},
+): Tool<z.infer<TSchema>, TReturn> {
 	// Validate tool name
 	if (!/^[a-zA-Z0-9_-]+$/.test(definition.name)) {
 		throw new Error(
@@ -158,5 +167,5 @@ export function defineTool<TParams, TReturn>(
 	}
 
 	// Return with precise type - bivariant method syntax allows array storage
-	return definition as Tool<TParams, TReturn>;
+	return definition as Tool<z.infer<TSchema>, TReturn>;
 }

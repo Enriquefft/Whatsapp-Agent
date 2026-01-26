@@ -70,39 +70,6 @@ packages/
 - **tools/** - Tool registry, executor, and context management
 - **types/** - Core type definitions (Agent, Message, Conversation, State, Checkpoint, Tool)
 
-### Key Patterns
-
-**Agent Creation**: Use `createWhatsAppAgent()` with config object. Supports simple mode (direct LLM calls) and graph mode (stateful workflows).
-
-**Graph Mode**: Use `createGraphConfig()` and `createFlow()` for multi-step workflows with checkpointing:
-```typescript
-const flow = createFlow('name')
-  .start('nodeA')
-  .node('nodeA', nodeFn)
-  .edge('nodeA', 'nodeB')
-  .end('nodeB')
-  .build();
-```
-
-**Tools**: Define with `defineTool()` using Zod schemas for parameters.
-
-**Parameter Provenance System**: Prevents LLMs from hallucinating tool parameters by requiring explicit user input. Use `requireUserInput()` to mark parameters that must come from the user:
-```typescript
-const lookupOrder = defineTool({
-  name: "lookup_order",
-  parameters: z.object({
-    orderId: requireUserInput(z.string(), {
-      clarificationPrompt: "What's your order ID?",
-      extractionPatterns: [/ORD-\d+/i],
-    }).describe("Order ID to look up"),
-  }),
-  execute: async ({ orderId }) => { /* ... */ },
-});
-```
-This automatically validates parameters, extracts from conversation history, and asks users for clarification when needed.
-
-**Kapso Integration**: Use `createKapsoIntegration()` for production WhatsApp connectivity.
-
 ## Testing
 
 Tests are organized by type:

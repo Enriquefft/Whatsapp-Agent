@@ -17,3 +17,11 @@ export {
 	requireUserInput,
 } from "./provenance.js";
 export { createToolRegistry, ToolRegistry } from "./registry.js";
+export type {
+	RouterContext,
+	ToolAnalytics,
+	ToolRouter,
+	ToolRouterConfig,
+	ToolSelectionEvent,
+} from "./router.js";
+export { createToolRouter } from "./router.js";

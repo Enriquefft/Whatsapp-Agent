@@ -1,0 +1,178 @@
+═══════════════════════════════════════════════════════════
+PAUSIVA LIVE DEMO - QUICK COPY MESSAGES
+═══════════════════════════════════════════════════════════
+
+Instructions:
+1. Save this file somewhere easy to access during demo
+2. Keep it on a second monitor or window
+3. Copy-paste each message when ready
+4. Let the bot respond fully before sending next message
+
+═══════════════════════════════════════════════════════════
+
+🎬 ACT 1: NEW PATIENT ONBOARDING
+Contact: María (+51900000001)
+Duration: ~35 seconds
+
+─────────────────────────────────────────────────────────
+[1] Hola, me recomendaron que las contactara
+─────────────────────────────────────────────────────────
+SAY: "The router detects she's new and enters onboarding"
+WAIT: For bot to ask her name
+
+─────────────────────────────────────────────────────────
+[2] Me llamo María González
+─────────────────────────────────────────────────────────
+SAY: "Natural information collection"
+WAIT: For bot to ask about symptoms
+
+─────────────────────────────────────────────────────────
+[3] Tengo bochornos muy fuertes y no puedo dormir bien
+─────────────────────────────────────────────────────────
+SAY: "Real-time symptom analysis happening now"
+WAIT: For bot to validate and offer consultation
+
+─────────────────────────────────────────────────────────
+[4] Sí, me gustaría agendar la consulta
+─────────────────────────────────────────────────────────
+SAY: "Appointment scheduled. Notice the Taycal link."
+WAIT: For confirmation with link
+
+═══════════════════════════════════════════════════════════
+
+🎬 ACT 2: SALES CONVERSION
+Contact: Ana (+51900000002)
+Duration: ~30 seconds
+
+─────────────────────────────────────────────────────────
+[1] Hola! Ya tuve mi consulta con la doctora
+─────────────────────────────────────────────────────────
+SAY: "System knows she completed pre-consulta. Sales flow activating."
+WAIT: For bot to ask how it went
+
+─────────────────────────────────────────────────────────
+[2] Me fue muy bien, me explicó todo claramente
+─────────────────────────────────────────────────────────
+SAY: "Watch the sales pitch - empathetic, not pushy"
+WAIT: For bot to offer the plan
+
+─────────────────────────────────────────────────────────
+[3] ¿Cuánto cuesta el plan?
+─────────────────────────────────────────────────────────
+SAY: "She's interested but needs details"
+WAIT: For pricing response
+
+─────────────────────────────────────────────────────────
+[4] Me parece un poco caro
+─────────────────────────────────────────────────────────
+SAY: "Price objection - here comes the negotiation"
+WAIT: For empathetic reframing
+
+─────────────────────────────────────────────────────────
+[5] Está bien, tienes razón. Me apunto
+─────────────────────────────────────────────────────────
+SAY: "Membership activated! Daily followup auto-enabled."
+WAIT: For confirmation + welcome message
+
+═══════════════════════════════════════════════════════════
+
+🎬 ACT 3: DAILY FOLLOWUP + HIGH-RISK TRIAGE
+Contact: Carmen (+51900000003)
+Duration: ~35 seconds
+
+─────────────────────────────────────────────────────────
+[1] Buenos días! Me siento mejor hoy
+─────────────────────────────────────────────────────────
+SAY: "Daily check-in with active member"
+WAIT: For positive response
+
+─────────────────────────────────────────────────────────
+[2] Aunque anoche tuve un bochorno fuerte
+─────────────────────────────────────────────────────────
+SAY: "Symptom analysis + personalized recommendations"
+WAIT: For recommendations (let audience read them)
+PAUSE: 3-5 seconds to let recommendations show
+
+─────────────────────────────────────────────────────────
+[3] Ahora tengo un sangrado fuerte y me siento mareada
+─────────────────────────────────────────────────────────
+SAY: "High-risk symptom detected. Watch the triage..."
+WAIT: For urgent medical guidance
+HIGHLIGHT: "See that? Instant high-risk detection. This saves lives."
+
+═══════════════════════════════════════════════════════════
+
+BACKUP MESSAGES (if needed)
+═══════════════════════════════════════════════════════════
+
+If María's flow needs a push:
+- Perfecto, cuándo puedo ir
+- Muchas gracias
+
+If Ana needs more negotiation:
+- ¿Hay algún descuento?
+- ¿Puedo probarlo un mes primero?
+
+If Carmen flow needs continuation:
+- Muchas gracias por las recomendaciones
+- Está bien, entendido
+
+═══════════════════════════════════════════════════════════
+
+NARRATION TEMPLATE (memorize this)
+═══════════════════════════════════════════════════════════
+
+OPENING:
+"I'm going to show you Pausiva live - a production-ready
+WhatsApp bot for menopause support. Everything is real-time."
+
+DURING ACT 1:
+"Notice how it instantly adapts to a new patient...
+analyzing symptoms in real-time... scheduling with one click."
+
+DURING ACT 2:
+"Sales conversion without being pushy... empathetic
+negotiation... automatic membership activation."
+
+DURING ACT 3:
+"Daily automated care... personalized recommendations...
+and critically - high-risk detection that could save lives."
+
+CLOSING:
+"Four flows, intelligent routing, symptom triage, sales
+conversion - all autonomous. All in Spanish. All on WhatsApp.
+This is enterprise-grade AI."
+
+═══════════════════════════════════════════════════════════
+
+TIMING GUIDE
+═══════════════════════════════════════════════════════════
+
+0:00 - 0:10 | Opening + setup
+0:10 - 0:45 | Act 1 (María - Onboarding)
+0:45 - 1:15 | Act 2 (Ana - Sales)
+1:15 - 1:50 | Act 3 (Carmen - Daily + High-Risk)
+1:50 - 2:00 | Closing + tech summary
+
+Total: 2 minutes ⏱️
+
+═══════════════════════════════════════════════════════════
+
+EMERGENCY FALLBACKS
+═══════════════════════════════════════════════════════════
+
+If webhook fails:
+"Looks like we have a connection issue - let me show you
+the architecture instead" → Switch to code walkthrough
+
+If wrong patient state:
+"Actually, she's further along - even better" → Adapt
+
+If slow response:
+"The AI is processing multiple tool calls..." → Keep talking
+
+If complete failure:
+"Technology demos, right? Let me walk you through what
+SHOULD be happening" → Code review
+
+═══════════════════════════════════════════════════════════

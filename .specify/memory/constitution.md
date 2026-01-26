@@ -1,18 +1,19 @@
 <!--
   SYNC IMPACT REPORT
   ====================
-  Version Change: N/A → 1.0.0 (initial ratification)
+  Version Change: 1.0.0 → 1.1.0 (new principles added)
+
+  Modified Principles: None (existing principles unchanged)
 
   Added Sections:
-  - Core Principles (6 principles)
-  - Developer Experience Standards
-  - Quality & Testing Standards
-  - Governance
+  - Principle VII: Strict Type Safety
+  - Principle VIII: Enterprise-Grade Quality
+  - Principle IX: Robust Solutions Only
 
-  Removed Sections: None (initial creation)
+  Removed Sections: None
 
   Templates Requiring Updates:
-  - .specify/templates/plan-template.md ✅ Already has Constitution Check section
+  - .specify/templates/plan-template.md ✅ Compatible (Constitution Check references principles dynamically)
   - .specify/templates/spec-template.md ✅ Compatible (no changes needed)
   - .specify/templates/tasks-template.md ✅ Compatible (no changes needed)
 
@@ -99,6 +100,48 @@ Core systems MUST be extensible and replaceable by users.
 **Rationale**: No single infrastructure choice fits all deployments. Users must adapt the library
 to their existing stack without forking or fighting opinionated defaults.
 
+### VII. Strict Type Safety
+
+All code MUST use TypeScript strict mode with maximum type refinement.
+
+- The `any` type is FORBIDDEN in all circumstances
+- Type assertions using `as` are FORBIDDEN (except `as const` for literal inference)
+- Types MUST be refined and narrowed at every boundary
+- All strict flags MUST be enabled: `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`
+- Generic constraints MUST be as specific as possible
+- Type guards MUST be used for runtime narrowing instead of assertions
+
+**Rationale**: Strict typing catches errors at compile time, enables IDE assistance, and creates
+self-documenting code. Type assertions bypass the compiler and hide potential runtime failures.
+
+### VIII. Enterprise-Grade Quality
+
+Every architectural and implementation decision MUST consider enterprise deployment requirements.
+
+- All components MUST be designed for horizontal scalability
+- Failure modes MUST be explicit and recoverable
+- Observability (logging, metrics, tracing) MUST be built-in, not bolted-on
+- Security MUST be default-on, not opt-in
+- Configuration MUST support environment-based overrides for dev/staging/production
+- Breaking changes MUST follow semantic versioning with migration paths
+
+**Rationale**: Enterprise customers require reliability, auditability, and operational excellence.
+Shortcuts acceptable in prototypes become production incidents at scale.
+
+### IX. Robust Solutions Only
+
+All fixes and changes MUST address root causes. Temporary workarounds are FORBIDDEN.
+
+- Band-aid fixes that mask symptoms are NOT permitted
+- Fixes MUST prevent recurrence of the underlying issue
+- Breaking changes are acceptable when they produce a more correct solution
+- Rework is preferred over accumulating technical debt
+- Each change MUST leave the codebase in a better state than before
+- "TODO" comments for deferred fixes MUST include issue tracking references
+
+**Rationale**: Technical debt compounds exponentially. A proper fix today prevents multiple
+emergency patches tomorrow and maintains developer velocity over the project lifetime.
+
 ## Developer Experience Standards
 
 The library MUST prioritize developer experience with these measurable targets:
@@ -150,4 +193,4 @@ This constitution supersedes all other development practices for the WhatsAgent 
 - Constitution violations MUST be justified in the Complexity Tracking section of implementation plans
 - Runtime guidance documents MUST not contradict constitution principles
 
-**Version**: 1.0.0 | **Ratified**: 2026-01-15 | **Last Amended**: 2026-01-15
+**Version**: 1.1.0 | **Ratified**: 2026-01-15 | **Last Amended**: 2026-01-18

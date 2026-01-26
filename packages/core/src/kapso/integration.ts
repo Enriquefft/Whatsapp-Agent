@@ -8,6 +8,7 @@ import type { Agent } from "../types/agent.js";
 import { createKapsoClient } from "./api/client.js";
 import type { WebhookHandlerConfig } from "./webhook/handler.js";
 import { createWebhookHandler } from "./webhook/handler.js";
+import type { StatusUpdateHandler } from "./webhook/router.js";
 
 /**
  * Kapso integration configuration
@@ -24,9 +25,9 @@ export interface KapsoIntegrationConfig {
 	phoneNumberId: string;
 
 	/**
-	 * Webhook secret for signature verification
+	 * Webhook secret for signature verification (optional for development/demo)
 	 */
-	webhookSecret: string;
+	webhookSecret?: string;
 
 	/**
 	 * Webhook verification token
@@ -67,6 +68,12 @@ export interface KapsoIntegrationConfig {
 	 * Default: false
 	 */
 	debug?: boolean;
+
+	/**
+	 * Handler for message status updates (sent, delivered, read, failed)
+	 * Called when outbound message status updates are received
+	 */
+	onStatusUpdate?: StatusUpdateHandler;
 }
 
 /**
@@ -178,13 +185,21 @@ export function createKapsoIntegration(
 		onText: textHandler,
 	};
 
+	// Add status update handler if provided
+	if (config.onStatusUpdate) {
+		handlers.onStatus = config.onStatusUpdate;
+	}
+
 	// Conditionally add debug handlers
 	if (config.debug) {
-		handlers.onStatus = async (event) => {
-			console.log(
-				`[Kapso] Status update: ${event.messageId} -> ${event.status}`,
-			);
-		};
+		// Only override onStatus if not already set by config.onStatusUpdate
+		if (!handlers.onStatus) {
+			handlers.onStatus = async (event) => {
+				console.log(
+					`[Kapso] Status update: ${event.messageId} -> ${event.status}`,
+				);
+			};
+		}
 		handlers.onCall = async (event) => {
 			console.log(`[Kapso] Call event: ${event.callId} (${event.status})`);
 		};
@@ -202,7 +217,7 @@ export function createKapsoIntegration(
 	const webhookHandlerConfig: WebhookHandlerConfig = {
 		errorHandler,
 		handlers,
-		secret: config.webhookSecret,
+		...(config.webhookSecret !== undefined ? { secret: config.webhookSecret } : {}),
 		timeout: config.webhookTimeout ?? 5000,
 		verifyToken: config.verifyToken,
 	};
@@ -295,10 +310,9 @@ export const FrameworkHandlers = {
 
 				// Convert Fastify request to Web Request
 				const webRequest = new Request(fullUrl, {
-					body:
-						request.method !== "GET" && request.body
-							? JSON.stringify(request.body)
-							: undefined,
+					...(request.method !== "GET" && request.body
+						? { body: JSON.stringify(request.body) }
+						: {}),
 					headers: request.headers as Record<string, string>,
 					method: request.method,
 				});

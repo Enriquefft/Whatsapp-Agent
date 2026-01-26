@@ -1,0 +1,55 @@
+{
+	"author": "WhatsAgent Team",
+	"dependencies": {
+		"ai": "^6.0.0",
+		"zod": "^4.0.0"
+	},
+	"description": "WhatsAgent Evaluation Framework - LLM-as-Judge evaluation for WhatsApp agents",
+	"devDependencies": {
+		"@types/bun": "latest",
+		"@types/node": "^20.10.0",
+		"typescript": "^5.3.3"
+	},
+	"engines": {
+		"bun": ">=1.0.0",
+		"node": ">=20.0.0"
+	},
+	"exports": {
+		".": {
+			"import": "./dist/index.js",
+			"types": "./dist/index.d.ts"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"keywords": [
+		"evaluation",
+		"llm-as-judge",
+		"testing",
+		"metrics",
+		"whatsagent",
+		"ai",
+		"quality"
+	],
+	"license": "MIT",
+	"main": "./dist/index.js",
+	"name": "@whatsagent/evals",
+	"peerDependencies": {
+		"whatsagent": "workspace:*"
+	},
+	"scripts": {
+		"build": "tsc",
+		"clean": "rm -rf dist",
+		"dev": "tsc --watch",
+		"test": "bun test",
+		"test:coverage": "bun test --coverage",
+		"test:watch": "bun test --watch",
+		"typecheck": "tsc --noEmit"
+	},
+	"type": "module",
+	"types": "./dist/index.d.ts",
+	"version": "0.1.0"
+}

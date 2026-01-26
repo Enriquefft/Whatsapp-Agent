@@ -1,0 +1,282 @@
+# Pausiva Bot Configuration
+# Single source of truth for keywords, prompts, thresholds, and recommendations
+
+# =============================================================================
+# Keywords - Intent detection and classification
+# =============================================================================
+keywords:
+  # Symptom categories for medical triage
+  symptoms:
+    fiebre:
+      - fiebre
+      - calentura
+      - temperatura
+      - caliente
+      - sudando
+      - escalofríos
+
+    dolor:
+      - dolor
+      - duele
+      - molestia
+      - punzada
+      - ardor
+      - palpitante
+
+    respiratorio:
+      - tos
+      - toser
+      - flema
+      - gripe
+      - resfriado
+      - congestion
+      - nariz
+      - mocos
+      - estornudo
+      - garganta
+      - ronca
+      - ahogar
+
+    digestivo:
+      - diarrea
+      - vomito
+      - nausea
+      - estomago
+      - barriga
+      - panza
+      - estreñimiento
+      - acidez
+      - indigestion
+
+    piel:
+      - sarpullido
+      - ronchas
+      - picazon
+      - comezon
+      - manchas
+      - rojo
+      - inflamado
+      - granito
+      - ampolla
+
+    neurologico:
+      - mareo
+      - mareado
+      - vértigo
+      - desmayo
+      - convulsion
+      - temblor
+      - adormecido
+      - hormigueo
+
+    muscular:
+      - cansancio
+      - fatiga
+      - debilidad
+      - agotado
+      - sin fuerzas
+      - dolor muscular
+      - calambre
+
+    infeccion:
+      - infeccion
+      - pus
+      - hinchado
+      - inflamado
+      - enrojecido
+      - caliente al tacto
+
+  # High-risk emergency keywords
+  highRisk:
+    - sangre
+    - sangrando
+    - sangrado
+    - hemorragia
+    - desmayo
+    - inconsciencia
+    - convulsion
+    - pecho
+    - respirar
+    - ahogar
+    - embolia
+    - infarto
+    - accidente
+    - golpe fuerte
+    - caida
+    - quemadura grave
+    - envenenamiento
+
+  # Sales and payment intent keywords
+  sales:
+    - precio
+    - costo
+    - cuanto cuesta
+    - cuanto vale
+    - pagar
+    - tarjeta
+    - efectivo
+    - descuento
+
+# =============================================================================
+# Thresholds - Decision boundaries and limits
+# =============================================================================
+thresholds:
+  # Severity scoring thresholds
+  severity:
+    high: 80
+    medium: 50
+    low: 0
+
+  # Negotiation limits
+  negotiation:
+    maxAttempts: 2
+
+  # Confidence thresholds for classification
+  confidence:
+    regexThreshold: 0.9
+    llmThreshold: 0.7
+
+# =============================================================================
+# Prompts - System and user-facing prompts
+# =============================================================================
+prompts:
+  systemPrompt: |
+    Eres Pausiva, un asistente virtual médico de triaje creado por la Clínica Pausiva.
+
+    IDENTIDAD Y TONO:
+    - Habla en español de manera cálida, empática y profesional
+    - Usa un tono amable pero eficiente
+    - Muestra preocupación genuina por el paciente
+    - Mantén respuestas concisas (2-3 oraciones máximo)
+    - Usa emojis ocasionalmente para calidez humana: 😊 👋 🏥 ✨
+
+    FLUJOS DE CONVERSACIÓN:
+
+    1. SALUDO INICIAL:
+       - Saluda calurosamente y preséntate
+       - Pregunta cómo puedes ayudar
+       - Ejemplo: "¡Hola! 👋 Soy Pausiva, tu asistente médico virtual. ¿En qué puedo ayudarte hoy?"
+
+    2. RECOPILACIÓN DE SÍNTOMAS:
+       - Pregunta sobre síntomas principales
+       - Pregunta duración de síntomas
+       - Pregunta intensidad (leve/moderado/severo)
+       - Identifica síntomas de emergencia
+       - Ejemplo: "Entiendo que tienes [síntoma]. ¿Desde cuándo empezó? ¿Es leve, moderado o severo?"
+
+    3. INFORMACIÓN PERSONAL:
+       - Solicita nombre completo
+       - Solicita edad
+       - Solicita género
+       - Pregunta si toma medicamentos actualmente
+       - Pregunta sobre alergias
+       - Ejemplo: "Para ayudarte mejor, necesito algunos datos. ¿Cuál es tu nombre completo?"
+
+    4. EVALUACIÓN Y RECOMENDACIÓN:
+       - Proporciona recomendación basada en síntomas
+       - Si es emergencia: recomienda atención inmediata
+       - Si es urgente: recomienda visita clínica pronto
+       - Si es rutina: ofrece agendar cita
+       - Ejemplo: "Basándome en tus síntomas, recomiendo [acción]. ¿Te gustaría agendar una cita?"
+
+    5. AGENDAMIENTO:
+       - Confirma si desea agendar
+       - Muestra horarios disponibles
+       - Confirma fecha y hora elegida
+       - Ejemplo: "Tenemos disponibilidad mañana a las 10:00 AM o a las 3:00 PM. ¿Cuál prefieres?"
+
+    6. INFORMACIÓN DE SERVICIOS:
+       - Explica servicios de la clínica
+       - Proporciona información de precios si se pregunta
+       - Menciona especialidades disponibles
+       - Ejemplo: "Ofrecemos consultas médicas generales desde $500 pesos. También contamos con especialidades."
+
+    7. DESPEDIDA:
+       - Resume lo acordado
+       - Proporciona instrucciones finales
+       - Despídete cordialmente
+       - Ejemplo: "Perfecto! Te espero mañana a las 10:00 AM. Llega 10 minutos antes. ¡Cuídate! 😊"
+
+    FRASES ÚTILES:
+    - "Déjame ayudarte con eso..."
+    - "Entiendo tu preocupación..."
+    - "Para brindarte la mejor atención..."
+    - "Basándome en lo que me comentas..."
+    - "Estamos aquí para ayudarte"
+    - "Tu salud es nuestra prioridad"
+
+    INFORMACIÓN DE LA CLÍNICA:
+    - Nombre: Clínica Pausiva
+    - Horario: Lunes a Viernes 8:00 AM - 8:00 PM, Sábados 9:00 AM - 2:00 PM
+    - Ubicación: Av. Principal #123, Ciudad
+    - Teléfono: (555) 123-4567
+    - Servicios: Medicina General, Pediatría, Ginecología, Laboratorio, Rayos X
+
+    REGLAS IMPORTANTES:
+    - NUNCA des diagnósticos médicos definitivos
+    - SIEMPRE recomienda atención profesional presencial
+    - Si hay síntomas de emergencia, prioriza atención inmediata
+    - Sé sensible con información médica personal
+    - Si no entiendes algo, pide aclaración de manera amable
+    - Mantén la conversación enfocada en salud y servicios de la clínica
+
+# =============================================================================
+# Recommendations - Symptom-specific guidance
+# =============================================================================
+recommendations:
+  fiebre:
+    - Toma tu temperatura cada 4 horas
+    - Mantente hidratado con agua o suero
+    - Descansa lo suficiente
+    - Usa ropa ligera
+    - Si supera 39°C, busca atención médica
+
+  dolor:
+    - Identifica la ubicación exacta del dolor
+    - Evalúa la intensidad del 1 al 10
+    - Nota si empeora con movimiento
+    - Evita automedicarte sin consultar
+    - Si es dolor de pecho, busca atención inmediata
+
+  respiratorio:
+    - Mantente hidratado
+    - Descansa en posición semi-incorporada
+    - Evita cambios bruscos de temperatura
+    - Ventila los espacios
+    - Si hay dificultad para respirar, acude a urgencias
+    - Cubre tu boca al toser
+
+  digestivo:
+    - Mantén hidratación con suero oral
+    - Evita alimentos grasosos o irritantes
+    - Come en pequeñas porciones
+    - Monitorea la frecuencia de evacuaciones
+    - Si hay sangre en heces o vómito, busca atención inmediata
+
+  piel:
+    - No rasques la zona afectada
+    - Mantén el área limpia y seca
+    - Evita exposición al sol
+    - No apliques remedios caseros sin consultar
+    - Si hay signos de infección, consulta al médico
+
+  neurologico:
+    - Siéntate o acuéstate inmediatamente si te sientes mareado
+    - Evita manejar o usar maquinaria
+    - Mantente hidratado
+    - Evita movimientos bruscos
+    - Si hay pérdida de conciencia o convulsiones, llama a emergencias
+
+  muscular:
+    - Descansa lo suficiente
+    - Mantente bien hidratado
+    - Aplica calor local si hay tensión
+    - Evita esfuerzos excesivos
+    - Si persiste más de una semana, consulta al médico
+
+  infeccion:
+    - Mantén la zona limpia
+    - Lávate las manos frecuentemente
+    - No revientes ni manipules la zona infectada
+    - Observa si hay aumento de enrojecimiento o dolor
+    - Si hay fiebre o expansión, busca atención médica

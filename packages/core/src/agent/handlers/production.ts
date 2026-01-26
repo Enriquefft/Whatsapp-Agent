@@ -176,20 +176,100 @@ export async function handleProductionMessage(
 	if (hasGraphCapabilities(agent)) {
 		const graphAgent = agent as GraphAgent<ConversationState>;
 
-		// Build initial state from user message - use the full userMessage since it's already properly formed
-		const initialState: Partial<ConversationState> = {
-			conversationId,
-			data: {
-				channel,
-				contactName: message.contact.name,
-				phoneNumberId: message.phoneNumberId,
-				userId,
-				...(tenantId !== undefined && { tenantId }),
-			},
-			messages: [userMessage],
-		};
+		// Check if we can resume from a checkpoint (existing conversation)
+		const canResume = await graphAgent.graph?.canResume(conversationId);
 
-		// Execute graph
+		let initialState: Partial<ConversationState>;
+
+		if (canResume) {
+			// Resume: Load checkpoint state and append new message
+			const checkpointState = await graphAgent.graph?.getState(conversationId);
+
+			if (checkpointState) {
+				// Merge checkpoint state with new message
+				initialState = {
+					...checkpointState,
+					// Append new user message to existing messages
+					messages: [...(checkpointState.messages ?? []), userMessage],
+					// Merge data fields (keep checkpoint data, add new contact info)
+					data: {
+						...checkpointState.data,
+						channel,
+						contactName: message.contact.name,
+						phoneNumberId: message.phoneNumberId,
+						userId,
+						...(tenantId !== undefined && { tenantId }),
+					},
+				};
+
+				console.log(
+					"[Production] Resuming conversation with checkpoint state, messages:",
+					initialState.messages?.length ?? 0,
+				);
+			} else {
+				// Checkpoint exists but state is null, fall back to fresh start
+				initialState = {
+					conversationId,
+					data: {
+						channel,
+						contactName: message.contact.name,
+						phoneNumberId: message.phoneNumberId,
+						userId,
+						...(tenantId !== undefined && { tenantId }),
+					},
+					messages: [userMessage],
+				};
+			}
+		} else {
+			// No checkpoint - load conversation history from memory for context
+			const contextWindowOptions: Parameters<
+				typeof buildConversationContext
+			>[2] = {};
+			const maxTokens =
+				agent.config.contextWindow ??
+				agent.config.memory?.contextWindow?.maxTokens;
+			const strategy = agent.config.memory?.contextWindow?.strategy;
+			if (maxTokens !== undefined) {
+				contextWindowOptions.maxTokens = maxTokens;
+			}
+			if (strategy !== undefined) {
+				contextWindowOptions.strategy = strategy;
+			}
+
+			// Load prior messages from memory (excluding the one we just saved)
+			const historyMessages = await buildConversationContext(
+				conversationId,
+				memory,
+				Object.keys(contextWindowOptions).length > 0
+					? contextWindowOptions
+					: undefined,
+			);
+
+			// Filter out the message we just saved to avoid duplication
+			const priorMessages = historyMessages.filter(
+				(m) => m.id !== userMessage.id,
+			);
+
+			// Build initial state with history + new message
+			initialState = {
+				conversationId,
+				data: {
+					channel,
+					contactName: message.contact.name,
+					phoneNumberId: message.phoneNumberId,
+					userId,
+					...(tenantId !== undefined && { tenantId }),
+				},
+				messages: [...priorMessages, userMessage],
+			};
+
+			console.log(
+				"[Production] Starting fresh conversation with history, messages:",
+				initialState.messages?.length ?? 0,
+			);
+		}
+
+		// Execute graph with proper state
 		const graphResult = await graphAgent.graph?.execute(
 			conversationId,
 			initialState,
@@ -199,6 +279,17 @@ export async function handleProductionMessage(
 			throw new Error("Graph not configured for agent");
 		}
 
+		// Debug: log graph result for troubleshooting
+		console.log("[Production] Graph result status:", graphResult.status);
+		console.log("[Production] Execution path:", graphResult.executionPath);
+		if (graphResult.error) {
+			console.error("[Production] Graph error:", graphResult.error);
+		}
+		console.log("[Production] Final state messages:", graphResult.finalState.messages?.length ?? 0);
+		graphResult.finalState.messages?.forEach((m, i) => {
+			console.log(`[Production] Message ${i}: role=${m.role}, content=${m.content?.substring(0, 80)}...`);
+		});
+
 		// Extract assistant response from final state
 		const assistantMessages = graphResult.finalState.messages.filter(
 			(m) => m.role === "assistant",
@@ -206,6 +297,7 @@ export async function handleProductionMessage(
 		const lastResponse = assistantMessages[assistantMessages.length - 1];
 
 		if (!lastResponse) {
+			console.error("[Production] No assistant message found in final state");
 			throw new Error("Graph execution produced no response");
 		}
 

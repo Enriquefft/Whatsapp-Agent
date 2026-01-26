@@ -1,11 +1,243 @@
 /**
  * Kapso Webhook Signature Validator
  * Verifies X-Hub-Signature-256 HMAC signatures from Kapso webhooks
+ * Supports both Kapso custom format and Meta/Facebook Cloud API format
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { ValidationResult, WebhookConfig } from "./types.js";
 import { type WebhookEvent, WebhookEventSchema } from "./types.js";
+
+/**
+ * Kapso's custom webhook payload format
+ */
+interface KapsoWebhookPayload {
+	message: {
+		context?: { from: string; id: string } | null;
+		from: string;
+		id: string;
+		kapso?: unknown;
+		text?: { body: string };
+		image?: { id: string; mime_type: string; sha256: string; caption?: string };
+		video?: { id: string; mime_type: string; sha256: string; caption?: string };
+		audio?: { id: string; mime_type: string; sha256: string; voice?: boolean };
+		document?: {
+			id: string;
+			mime_type: string;
+			sha256: string;
+			filename?: string;
+			caption?: string;
+		};
+		sticker?: {
+			id: string;
+			mime_type: string;
+			sha256: string;
+			animated?: boolean;
+		};
+		location?: {
+			latitude: number;
+			longitude: number;
+			name?: string;
+			address?: string;
+		};
+		interactive?: {
+			type: "button_reply" | "list_reply" | "nfm_reply";
+			button_reply?: { id: string; title: string };
+			list_reply?: { id: string; title: string; description?: string };
+			nfm_reply?: { name?: string; body?: string; response_json: string };
+		};
+		timestamp: string;
+		type: string;
+	};
+	conversation: {
+		id: string;
+		contact_name?: string;
+		phone_number: string;
+		phone_number_id: string;
+		kapso?: unknown;
+	};
+	is_new_conversation?: boolean;
+	phone_number_id: string;
+}
+
+/**
+ * Check if payload is Kapso format
+ */
+function isKapsoFormat(payload: unknown): payload is KapsoWebhookPayload {
+	if (typeof payload !== "object" || payload === null) {
+		return false;
+	}
+
+	const obj = payload as Record<string, unknown>;
+	return (
+		"message" in obj &&
+		"conversation" in obj &&
+		"phone_number_id" in obj &&
+		typeof obj["message"] === "object" &&
+		obj["message"] !== null &&
+		typeof obj["conversation"] === "object" &&
+		obj["conversation"] !== null
+	);
+}
+
+/**
+ * Transform Kapso webhook payload to Meta format
+ */
+function transformKapsoToMeta(payload: KapsoWebhookPayload): WebhookEvent {
+	const { message, conversation, phone_number_id } = payload;
+
+	// Detect status update (outbound message)
+	const isStatusUpdate =
+		message.kapso &&
+		typeof message.kapso === "object" &&
+		"direction" in message.kapso &&
+		message.kapso.direction === "outbound" &&
+		"statuses" in message.kapso &&
+		Array.isArray((message.kapso as { statuses: unknown }).statuses);
+
+	// Handle status updates separately
+	if (isStatusUpdate) {
+		const kapsoData = message.kapso as {
+			direction: string;
+			statuses: Array<{
+				id: string;
+				status: string;
+				timestamp: string;
+				recipient_id: string;
+				pricing?: unknown;
+			}>;
+		};
+
+		console.log(
+			"[Webhook Validator] Detected status update for outbound message"
+		);
+
+		return {
+			object: "whatsapp_business_account",
+			entry: [
+				{
+					id: "BUSINESS_ACCOUNT_ID",
+					changes: [
+						{
+							field: "messages",
+							value: {
+								messaging_product: "whatsapp",
+								metadata: {
+									display_phone_number: conversation.phone_number,
+									phone_number_id: phone_number_id,
+								},
+								statuses: kapsoData.statuses as never[], // Status updates go in statuses array
+							},
+						},
+					],
+				},
+			],
+		};
+	}
+
+	// Detect outbound message echo (Kapso echoing our sent message)
+	const isOutboundEcho =
+		message.kapso &&
+		typeof message.kapso === "object" &&
+		"direction" in message.kapso &&
+		message.kapso.direction === "outbound";
+
+	// Skip outbound message echoes - these are confirmations of messages we sent
+	if (isOutboundEcho) {
+		console.log(
+			"[Webhook Validator] Skipping outbound message echo (confirmation of sent message)"
+		);
+
+		// Return empty webhook event (will be filtered out by parser)
+		return {
+			object: "whatsapp_business_account",
+			entry: [
+				{
+					id: "BUSINESS_ACCOUNT_ID",
+					changes: [
+						{
+							field: "messages",
+							value: {
+								messaging_product: "whatsapp",
+								metadata: {
+									display_phone_number: conversation.phone_number,
+									phone_number_id: phone_number_id,
+								},
+								messages: [], // Empty messages array
+							},
+						},
+					],
+				},
+			],
+		};
+	}
+
+	// Build the base message object for regular inbound messages
+	const metaMessage: {
+		from: string;
+		id: string;
+		timestamp: string;
+		type: string;
+		context?: { from: string; id: string };
+		[key: string]: unknown;
+	} = {
+		from: message.from,
+		id: message.id,
+		timestamp: message.timestamp,
+		type: message.type,
+	};
+
+	// Add context if it exists
+	if (message.context) {
+		metaMessage.context = {
+			from: message.context.from,
+			id: message.context.id,
+		};
+	}
+
+	// Add type-specific content
+	if (message["text"]) metaMessage["text"] = message["text"];
+	if (message["image"]) metaMessage["image"] = message["image"];
+	if (message["video"]) metaMessage["video"] = message["video"];
+	if (message["audio"]) metaMessage["audio"] = message["audio"];
+	if (message["document"]) metaMessage["document"] = message["document"];
+	if (message["sticker"]) metaMessage["sticker"] = message["sticker"];
+	if (message["location"]) metaMessage["location"] = message["location"];
+	if (message["interactive"]) metaMessage["interactive"] = message["interactive"];
+
+	// Build Meta format webhook event
+	const metaEvent: WebhookEvent = {
+		object: "whatsapp_business_account",
+		entry: [
+			{
+				id: "BUSINESS_ACCOUNT_ID", // Kapso doesn't provide this
+				changes: [
+					{
+						field: "messages",
+						value: {
+							messaging_product: "whatsapp",
+							metadata: {
+								display_phone_number: conversation.phone_number,
+								phone_number_id: phone_number_id,
+							},
+							contacts: [
+								{
+									profile: {
+										name: conversation.contact_name || conversation.phone_number,
+									},
+									wa_id: conversation.phone_number,
+								},
+							],
+							messages: [metaMessage as never],
+						},
+					},
+				],
+			},
+		],
+	};
+
+	return metaEvent;
+}
 
 /**
  * Verify webhook signature using HMAC SHA-256
@@ -24,8 +256,13 @@ import { type WebhookEvent, WebhookEventSchema } from "./types.js";
 export function verifySignature(
 	signature: string | null | undefined,
 	body: string | Buffer,
-	secret: string,
+	secret?: string,
 ): boolean {
+	// Skip verification if secret is not provided (development/demo mode)
+	if (!secret) {
+		return true;
+	}
+
 	if (!signature) {
 		return false;
 	}
@@ -70,8 +307,22 @@ export function verifySignature(
 export function parseWebhookEvent(body: string): WebhookEvent | null {
 	try {
 		const data = JSON.parse(body);
-		return WebhookEventSchema.parse(data);
-	} catch {
+		console.log("[Webhook Validator] Received payload type:", data.object ? "Meta format" : "Kapso format");
+
+		// Check if it's Kapso format and transform to Meta format
+		let eventData = data;
+		if (isKapsoFormat(data)) {
+			console.log("[Webhook Validator] Transforming Kapso format to Meta format");
+			eventData = transformKapsoToMeta(data);
+		}
+
+		const result = WebhookEventSchema.parse(eventData);
+		console.log("[Webhook Validator] ✅ Payload validated successfully");
+		return result;
+	} catch (error) {
+		console.error("[Webhook Validator] ❌ Payload validation failed:");
+		console.error("Payload:", body.slice(0, 500));
+		console.error("Error:", error);
 		return null;
 	}
 }
@@ -102,23 +353,32 @@ export function validateWebhook(
 	body: string,
 	config: WebhookConfig,
 ): ValidationResult {
+	console.log("[Webhook Validator] Starting validation");
+	console.log("[Webhook Validator] Has signature:", !!signature);
+	console.log("[Webhook Validator] Has secret:", !!config.secret);
+	console.log("[Webhook Validator] Body length:", body.length);
+
 	// Verify signature
 	if (!verifySignature(signature, body, config.secret)) {
+		console.error("[Webhook Validator] ❌ Signature verification failed");
 		return {
 			error: "Invalid webhook signature",
 			valid: false,
 		};
 	}
+	console.log("[Webhook Validator] ✅ Signature verified");
 
 	// Parse and validate event structure
 	const event = parseWebhookEvent(body);
 	if (!event) {
+		console.error("[Webhook Validator] ❌ Payload parsing failed");
 		return {
 			error: "Invalid webhook payload structure",
 			valid: false,
 		};
 	}
 
+	console.log("[Webhook Validator] ✅ Validation complete");
 	return {
 		event,
 		valid: true,

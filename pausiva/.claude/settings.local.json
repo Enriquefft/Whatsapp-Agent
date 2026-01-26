@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bun run:*)",
+      "Bash(npx tsc:*)",
+      "Bash(node --loader tsx:*)",
+      "Bash(tsx test:*)",
+      "Bash(bun drizzle-kit:*)",
+      "Bash(bun test:*)",
+      "Bash(bun pm:*)",
+      "Bash(bun add:*)",
+      "Bash(VERBOSE_LOGGING=true bun run test:cli:*)",
+      "Bash(bun --bun tsc:*)",
+      "Bash(timeout 30 bun run build:*)",
+      "Bash(find:*)",
+      "Bash(curl:*)",
+      "Bash(timeout 45 bun run build:*)",
+      "Bash(timeout 60 bun run build:*)",
+      "Bash(sqlite3:*)",
+      "Bash(pkill:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs kill:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
