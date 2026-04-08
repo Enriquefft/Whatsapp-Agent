@@ -27,7 +27,7 @@
     "@ai-sdk/openai": "^3.0.14",
     "ai": "^6.0.44",
     "better-sqlite3": "^11.8.1",
-    "drizzle-orm": "^0.38.0",
+    "drizzle-orm": "^0.45.2",
     "next": "^15.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
